@@ -15,8 +15,25 @@ remappings = [
 # The conformance test reads the shared QCS-1 vectors.
 fs_permissions = [{ access = "read", path = "../test-vectors" }]
 
-[fuzz]
+[profile.default.fuzz]
 runs = 512
+
+[profile.default.invariant]
+runs = 128
+depth = 48
+fail_on_revert = false
+
+# Layer B: real ML-DSA-87 through FFI, and the TypeScript-vs-Solidity
+# differential test. Kept out of the default profile so a plain `forge test`
+# never runs shell commands. Run with: FOUNDRY_PROFILE=ffi forge test
+[profile.ffi]
+test = "test-ffi"
+ffi = true
+fs_permissions = [
+  { access = "read", path = "../test-vectors" },
+  { access = "read", path = "./test-ffi/fixtures" },
+  { access = "read-write", path = "./cache/ffi" },
+]
 
 [rpc_endpoints]
 diana = "https://evm-testnet.qore.host"

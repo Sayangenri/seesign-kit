@@ -57,8 +57,10 @@ abstract contract Base is Test {
         MockKeyStatus(PQC_KEY_STATUS).set(account, true, 1, pubkey, true);
     }
 
-    /// The owner's stand-in signature over a sentence, exactly as QoreX signs it.
-    function _sign(bytes memory sentence) internal view returns (bytes memory) {
+    /// The owner's signature over a sentence, exactly as QoreX signs it (prefix +
+    /// sentence). Layer A: the stand-in signature. The FFI suite overrides this
+    /// with a real ML-DSA-87 signature.
+    function _sign(bytes memory sentence) internal virtual returns (bytes memory) {
         return MockSig.sign(ownerKey, bytes.concat(PREFIX, sentence));
     }
 

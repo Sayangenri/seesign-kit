@@ -69,7 +69,7 @@ contract ClearSignTest is Base {
 
     // ---- requireSigned ----
 
-    function test_requireSigned_acceptsOwnerSignatureOverPrefixedSentence() public view {
+    function test_requireSigned_acceptsOwnerSignatureOverPrefixedSentence() public {
         h.requireSigned(owner, sentence, _sign(sentence));
     }
 
