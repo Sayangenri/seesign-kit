@@ -1,5 +1,5 @@
 {
-  "at": "2026-11-28T18:53:20.919Z",
+  "at": "2026-11-28T19:02:50.790Z",
   "rows": [
     {
       "label": "owner (Account 2)",
@@ -83,28 +83,40 @@
       "label": "spike account B",
       "evm": "0x7B4Be2cD435815335A29598c420A695203fd045c",
       "qor": "qor10d979n2rtq2nxk3ftxxyyznf2gpl6pzuzkmrnm",
-      "rawBytes": 160,
+      "rawBytes": 2752,
       "headWords": [
-        "0x0000000000000000000000000000000000000000000000000000000000000000",
-        "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "0x0000000000000000000000000000000000000000000000000000000000000001",
+        "0x0000000000000000000000000000000000000000000000000000000000000001",
         "0x0000000000000000000000000000000000000000000000000000000000000080",
-        "0x0000000000000000000000000000000000000000000000000000000000000000",
-        "0x0000000000000000000000000000000000000000000000000000000000000000"
+        "0x0000000000000000000000000000000000000000000000000000000000000001",
+        "0x0000000000000000000000000000000000000000000000000000000000000a20"
       ],
-      "registered": false,
-      "algorithmId": 0,
-      "pubkeyBytes": 0,
-      "pubkeySha256": null,
-      "possessionProven": false,
+      "registered": true,
+      "algorithmId": 1,
+      "pubkeyBytes": 2592,
+      "pubkeySha256": "5f1b316c164eee8af0589bfd306d987c8251b9e91c2ea92980d9eade3c9275b1",
+      "possessionProven": true,
       "rest": {
         "status": 200,
-        "pubkeySha256": null,
+        "pubkeySha256": "5f1b316c164eee8af0589bfd306d987c8251b9e91c2ea92980d9eade3c9275b1",
         "body": {
-          "found": false,
-          "account": null
+          "found": true,
+          "account": {
+            "address": "qor10d979n2rtq2nxk3ftxxyyznf2gpl6pzuzkmrnm",
+            "public_key": "<3456 chars>",
+            "algorithm_id": 1,
+            "algorithm_name": "dilithium5",
+            "ecdsa_pubkey": "A4hD8mTAulpGvvUyqBFGjLv0tuU/A4iR2yK1UqjEb41S",
+            "key_type": "hybrid",
+            "created_at_height": "10926034",
+            "migration_public_key": null,
+            "migration_algorithm_id": 0,
+            "classical_key_source": "auth_account",
+            "possession_proven": true
+          }
         }
       },
-      "restMatchesPrecompile": null
+      "restMatchesPrecompile": true
     },
     {
       "label": "never-used 0x…0001",

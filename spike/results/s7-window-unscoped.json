@@ -1,0 +1,29 @@
+{
+  "request": {
+    "blocks": "300",
+    "maxTxs": "2",
+    "maxValue": "800000",
+    "target": null
+  },
+  "tx": {
+    "hash": "61060CB00F548AA611521DF2A4D472631A8EA0B08660290FF20D37B13260EC25",
+    "code": 0,
+    "gasUsed": "186709",
+    "height": 10926050
+  },
+  "window": {
+    "found": true,
+    "live": true,
+    "openedHeight": "10926050",
+    "expiryHeight": "10926350",
+    "maxTxs": "2",
+    "usedTxs": "0",
+    "maxValue": "800000",
+    "usedValue": "0",
+    "remainingBlocks": "298",
+    "remainingTxs": "2",
+    "remainingValue": "800000",
+    "nativeOnly": false,
+    "allowedTargets": []
+  }
+}

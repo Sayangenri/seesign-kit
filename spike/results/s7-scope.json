@@ -1,0 +1,23 @@
+{
+  "probe": "0x5CDd06F52Bb2F77D8A79aA6507BAaE545a40c746",
+  "scopedWindowTx": "AF61CF46940405C9C3CF04CA5A9F20933862B89AEF04F2B97AC9828EF662F682",
+  "allowed": {
+    "call": "ping()",
+    "tx": "0xd980e76d98252cd0cf69f0c5bce6bc2f2ee331328980aa086e5a9c533f2716a3",
+    "status": "0x1",
+    "gasUsed": 44859
+  },
+  "refusedRecipient": {
+    "to": "0x000000000000000000000000000000000000dEaD",
+    "error": "the EVM authorisation window ... does not admit this transaction: the window does not list 0x000000000000000000000000000000000000dEaD as an allowed recipient: EVM authorisation window exhausted"
+  },
+  "refusedCreation": {
+    "error": "the EVM authorisation window ... does not admit this transaction: the window admits listed recipients only, not contract creation: EVM authorisation window exhausted"
+  },
+  "windowAfter": {
+    "used_txs": 1,
+    "remaining_txs": 5,
+    "used_value_uqor": 8972,
+    "note": "the two refused transactions used nothing from the window"
+  }
+}

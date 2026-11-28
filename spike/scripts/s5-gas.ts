@@ -48,9 +48,14 @@ import {
 } from "./lib.js";
 import { hexToBytes } from "viem";
 
-const i = process.argv.indexOf("--probe");
-const probe = (i > 0 ? process.argv[i + 1] : undefined) as Address | undefined;
+const argOf = (name: string) => {
+  const i = process.argv.indexOf(`--${name}`);
+  return i > 0 ? process.argv[i + 1] : undefined;
+};
+const probe = argOf("probe") as Address | undefined;
 if (!probe || !/^0x[0-9a-fA-F]{40}$/.test(probe)) throw new Error("pass --probe 0x… (the deployed SpikeProbe)");
+const which = argOf("signer") ?? "both"; // owner | cli | both
+if (!["owner", "cli", "both"].includes(which)) throw new Error("--signer must be owner, cli or both");
 const abi = JSON.parse(readFileSync(join(SPIKE_DIR, "out", "SpikeProbe.sol", "SpikeProbe.json"), "utf8")).abi;
 
 const b = accountB();
@@ -109,10 +114,13 @@ const maxPriorityFeePerGas = gasPrice > baseFee ? gasPrice - baseFee : 1_000_000
 console.log(`\nS5 base fee ${baseFee} wei, gas price ${gasPrice} wei, using maxFee ${maxFeePerGas} / tip ${maxPriorityFeePerGas}`);
 
 const runs: Array<{ signer: Address; signerLabel: string; sig: Uint8Array; pubkey: Uint8Array }> = [];
-if (s1?.outcome === "signed") {
+if (which !== "cli") {
+  if (s1?.outcome !== "signed") throw new Error("no S1 signature yet: run S1 first, or use --signer cli");
   runs.push({ signer: owner, signerLabel: "owner (QoreX signArbitrary)", sig: Uint8Array.from(Buffer.from(s1.signature!.pq!.signature!, "base64")), pubkey: ownerKey });
 }
-runs.push({ signer: b.evm as Address, signerLabel: "account B (CLI signer)", sig: pqcSign(b.pqc.secretKey, prefixed), pubkey: b.pqc.publicKey });
+if (which !== "owner") {
+  runs.push({ signer: b.evm as Address, signerLabel: "account B (CLI signer)", sig: pqcSign(b.pqc.secretKey, prefixed), pubkey: b.pqc.publicKey });
+}
 
 const s5 = [];
 for (const r of runs) {
@@ -138,4 +146,4 @@ for (const r of runs) {
   );
   s5.push(row);
 }
-console.log(`saved ${saveResult("s5-gas", { at: new Date().toISOString(), probe, baseFee, gasPrice, maxFeePerGas, maxPriorityFeePerGas, s4, s5 })}`);
+console.log(`saved ${saveResult(`s5-gas-${which}`, { at: new Date().toISOString(), probe, baseFee, gasPrice, maxFeePerGas, maxPriorityFeePerGas, s4, s5 })}`);
