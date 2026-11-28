@@ -1,0 +1,28 @@
+# --- secrets: never commit ---------------------------------------------------
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.secret
+*.local.json
+keystore/
+
+# --- dependencies and build output ------------------------------------------
+node_modules/
+dist/
+out/
+cache/
+broadcast/
+lib/
+coverage/
+lcov.info
+.vercel/
+.next/
+*.tsbuildinfo
+
+# --- OS / editor noise --------------------------------------------------------
+.DS_Store
+*.log
+.idea/
+.vscode/
