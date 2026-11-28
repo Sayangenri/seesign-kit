@@ -1,0 +1,74 @@
+{
+  "at": "2026-11-28T18:58:03.227Z",
+  "text": "SeeSign v1 | qorechain-diana\nSPIKE TEST ONLY - NOT A REAL ACTION\nwallet\n0xbEf70088bFB30C3bc6c89d2eb5aE49080C6F24DC\nTRANSFER 5.00 fUSD to @alice\n0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed\nnonce 0 | expires block 99999999",
+  "prefix": "qorechain-msg-v1|qorechain-diana|",
+  "haveQorex": false,
+  "rows": [
+    {
+      "source": "cli",
+      "case": "A",
+      "what": "prefix || text (expected true)",
+      "expect": true,
+      "pass": true,
+      "ok": true,
+      "inputBytes": 7684,
+      "raw": "0x0000000000000000000000000000000000000000000000000000000000000001",
+      "valid": true
+    },
+    {
+      "source": "cli",
+      "case": "B",
+      "what": "bare text, no prefix (expected false)",
+      "expect": false,
+      "pass": true,
+      "ok": true,
+      "inputBytes": 7652,
+      "raw": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "valid": false
+    },
+    {
+      "source": "cli",
+      "case": "C",
+      "what": "one byte changed: 5.00 -> 6.00 (expected false)",
+      "expect": false,
+      "pass": true,
+      "ok": true,
+      "inputBytes": 7684,
+      "raw": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "valid": false
+    },
+    {
+      "source": "cli",
+      "case": "D",
+      "what": "someone else's public key (expected false)",
+      "expect": false,
+      "pass": true,
+      "ok": true,
+      "inputBytes": 7684,
+      "raw": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "valid": false
+    },
+    {
+      "source": "cli",
+      "case": "E",
+      "what": "mainnet chain id in the prefix (expected false)",
+      "expect": false,
+      "pass": true,
+      "ok": true,
+      "inputBytes": 7684,
+      "raw": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "valid": false
+    },
+    {
+      "source": "cli",
+      "case": "F",
+      "what": "signature truncated to 4,626 bytes (observe)",
+      "expect": null,
+      "pass": null,
+      "ok": true,
+      "inputBytes": 7684,
+      "raw": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "valid": false
+    }
+  ]
+}

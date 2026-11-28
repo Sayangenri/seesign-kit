@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SeeSign spike S1: QoreX signArbitrary</title>
+  <style>
+    :root { color-scheme: light dark; --fg: #1b1d21; --bg: #fafaf7; --muted: #5d6470; --line: #d9d9d2; --warn: #8a5a00; --ok: #1d6b3a; --bad: #a3271f; }
+    @media (prefers-color-scheme: dark) { :root { --fg: #e8e8e3; --bg: #141518; --muted: #a0a6b0; --line: #34363c; --warn: #e0a640; --ok: #5cc685; --bad: #ef7a70; } }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); background: var(--bg); }
+    .banner { padding: .5rem 1rem; font-weight: 600; font-size: .9rem; color: var(--warn); border-bottom: 1px solid var(--line); }
+    main { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+    h1 { font-size: 1.35rem; margin: 0 0 .5rem; }
+    p { color: var(--muted); margin: .5rem 0 1rem; }
+    pre { padding: 1rem; border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; font: 14px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; }
+    button { font: inherit; font-weight: 600; padding: .65rem 1.2rem; border-radius: 8px; border: 1px solid var(--fg); background: var(--fg); color: var(--bg); cursor: pointer; }
+    button:disabled { opacity: .5; cursor: progress; }
+    ol { padding-left: 1.2rem; font: 14px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; }
+    .ok { color: var(--ok); } .bad { color: var(--bad); }
+  </style>
+</head>
+<body>
+  <div class="banner">TESTNET ONLY · qorechain-diana · SeeSign spike S1 · this page never asks for a recovery phrase or key</div>
+  <main>
+    <h1>S1: does QoreX sign an arbitrary message with ML-DSA-87?</h1>
+    <p>Select <strong>Account 2 (Ethereum, coin 60)</strong> on <strong>Testnet</strong> in QoreX, then press the button. QoreX will ask you to approve signing exactly this text. While it is open, check whether its window shows the line breaks and both full addresses.</p>
+    <pre id="sentence"></pre>
+    <button id="go" type="button">Sign with QoreX</button>
+    <ol id="log"></ol>
+    <p id="result"></p>
+  </main>
+  <script type="module">
+    const CHAIN = "qorechain-diana";
+    const EXPECTED_SIGNER = "qor1hmmspz9lkvxrh3kgn5htttjfpqxx7fxuzm2yl2";
+    // Printable ASCII plus LF, shaped like a QCS-1 draft. Not a real action.
+    const TEXT = [
+      "SeeSign v1 | qorechain-diana",
+      "SPIKE TEST ONLY - NOT A REAL ACTION",
+      "wallet",
+      "0xbEf70088bFB30C3bc6c89d2eb5aE49080C6F24DC",
+      "TRANSFER 5.00 fUSD to @alice",
+      "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed",
+      "nonce 0 | expires block 99999999",
+    ].join("\n");
+
+    const $ = (id) => document.getElementById(id);
+    $("sentence").textContent = TEXT;
+    const log = (msg, cls) => { const li = document.createElement("li"); li.textContent = msg; if (cls) li.className = cls; $("log").append(li); };
+    const toJson = (v) => JSON.parse(JSON.stringify(v, (_k, x) =>
+      x instanceof Uint8Array ? "0x" + Array.from(x, (b) => b.toString(16).padStart(2, "0")).join("") : x));
+    const b64len = (s) => { try { return atob(s).length; } catch { return null; } };
+
+    async function waitForQorex(ms) {
+      const until = Date.now() + ms;
+      while (Date.now() < until) { if (window.qorex?.native) return window.qorex.native; await new Promise((r) => setTimeout(r, 100)); }
+      return null;
+    }
+
+    async function save(payload) {
+      const res = await fetch("/save", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(toJson(payload)) });
+      if (!res.ok) throw new Error(`save failed: HTTP ${res.status}`);
+    }
+
+    $("go").addEventListener("click", async () => {
+      $("go").disabled = true;
+      const record = { at: new Date().toISOString(), userAgent: navigator.userAgent, chainId: CHAIN, text: TEXT };
+      try {
+        const q = await waitForQorex(3000);
+        if (!q) { log("QoreX was not found on this page (window.qorex.native is missing). Is the extension enabled for this site?", "bad"); return; }
+        record.qorexProviders = Object.keys(window.qorex);
+        record.nativeMethods = Object.keys(q).filter((k) => typeof q[k] === "function");
+        const caps = typeof q.capabilities === "function" ? await q.capabilities() : q.capabilities;
+        record.capabilities = caps ?? null;
+        const declared = Array.isArray(caps) ? caps.includes("signArbitrary") : null;
+        record.declaresSignArbitrary = declared;
+        log(`capabilities: ${JSON.stringify(caps)} -> signArbitrary declared: ${declared}`);
+
+        await q.enable(CHAIN);
+        const key = await q.getKey(CHAIN);
+        record.key = key;
+        log(`selected account: ${key.bech32Address}`);
+        if (key.bech32Address !== EXPECTED_SIGNER) {
+          log(`This is not Account 2. Switch QoreX to ${EXPECTED_SIGNER} and press the button again.`, "bad");
+          return;
+        }
+
+        const t0 = performance.now();
+        const sig = await q.signArbitrary(CHAIN, key.bech32Address, TEXT);
+        record.signMs = Math.round(performance.now() - t0);
+        record.signature = sig;
+        const pqLen = sig?.pq?.signature ? b64len(sig.pq.signature) : null;
+        log(`signature type: ${sig?.signatureType}; ML-DSA-87 part: ${pqLen} bytes (expect 4627); algorithmId ${sig?.pq?.algorithmId}`, pqLen === 4627 ? "ok" : "bad");
+
+        try { record.walletVerify = await q.verifyArbitrary(CHAIN, key.bech32Address, TEXT, sig); }
+        catch (e) { record.walletVerify = `error: ${e?.message ?? e}`; }
+        log(`QoreX verifyArbitrary: ${record.walletVerify}`);
+        record.outcome = pqLen === 4627 ? "signed" : "unexpected-signature-shape";
+      } catch (e) {
+        record.outcome = "error";
+        record.error = { message: e?.message ?? String(e), code: e?.code ?? null };
+        log(`QoreX refused or failed: ${record.error.message}${record.error.code != null ? ` (code ${record.error.code})` : ""}`, "bad");
+      } finally {
+        if (record.outcome) {
+          try { await save(record); $("result").textContent = "Saved for Claude. Now say in chat whether QoreX showed the line breaks and both full addresses."; }
+          catch (e) { $("result").textContent = `Could not save: ${e.message}`; }
+        }
+        $("go").disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

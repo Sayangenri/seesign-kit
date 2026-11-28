@@ -1,0 +1,33 @@
+{
+  "name": "seesign-spike",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Phase 0 feasibility spike for SeeSign Kit on qorechain-diana. Throwaway code, kept for the record.",
+  "license": "MIT",
+  "scripts": {
+    "account": "tsx --env-file=../.env scripts/account.ts",
+    "window": "tsx --env-file=../.env scripts/window.ts",
+    "s1:serve": "node scripts/s1-server.mjs",
+    "s1:check": "tsx --env-file=../.env scripts/s1-check.ts",
+    "s2": "tsx --env-file=../.env scripts/s2-verify.ts",
+    "s3": "tsx --env-file=../.env scripts/s3-keystatus.ts",
+    "s5": "tsx --env-file=../.env scripts/s5-gas.ts",
+    "s6": "tsx --env-file=../.env scripts/s6-limits.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@cosmjs/encoding": "^0.39.0",
+    "@cosmjs/stargate": "^0.39.0",
+    "@noble/post-quantum": "^0.7.1",
+    "@qorechain/evm": "0.14.0",
+    "@qorechain/qoresign": "0.2.0",
+    "@qorechain/sdk": "0.14.0",
+    "viem": "^2.58.8"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

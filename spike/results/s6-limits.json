@@ -1,0 +1,84 @@
+{
+  "at": "2026-11-28T18:54:20.320Z",
+  "evmLimits": {
+    "status": 200,
+    "body": {
+      "limits": {
+        "tx_max_gas": "0",
+        "precompile_input_max_bytes": "0"
+      },
+      "tx_max_gas": "30000000",
+      "precompile_input_max_bytes": "16384"
+    }
+  },
+  "rows": [
+    {
+      "case": "typical: prefix + 512-byte sentence",
+      "messageBytes": 545,
+      "randomSignature": {
+        "ok": true,
+        "inputBytes": 8004,
+        "raw": "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "valid": false
+      },
+      "validSignature": {
+        "localVerify": true,
+        "ok": true,
+        "inputBytes": 8004,
+        "raw": "0x0000000000000000000000000000000000000000000000000000000000000001",
+        "valid": true
+      }
+    },
+    {
+      "case": "just under the cap (8,928-byte message)",
+      "messageBytes": 8928,
+      "randomSignature": {
+        "ok": true,
+        "inputBytes": 16356,
+        "raw": "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "valid": false
+      },
+      "validSignature": {
+        "localVerify": true,
+        "ok": true,
+        "inputBytes": 16356,
+        "raw": "0x0000000000000000000000000000000000000000000000000000000000000001",
+        "valid": true
+      }
+    },
+    {
+      "case": "just over the cap (8,929-byte message)",
+      "messageBytes": 8929,
+      "randomSignature": {
+        "ok": true,
+        "inputBytes": 16388,
+        "raw": "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "valid": false
+      },
+      "validSignature": {
+        "localVerify": true,
+        "ok": true,
+        "inputBytes": 16388,
+        "raw": "0x0000000000000000000000000000000000000000000000000000000000000001",
+        "valid": true
+      }
+    },
+    {
+      "case": "well over the cap (12,000-byte message)",
+      "messageBytes": 12000,
+      "randomSignature": {
+        "ok": true,
+        "inputBytes": 19428,
+        "raw": "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "valid": false
+      },
+      "validSignature": {
+        "localVerify": true,
+        "ok": true,
+        "inputBytes": 19428,
+        "raw": "0x0000000000000000000000000000000000000000000000000000000000000001",
+        "valid": true
+      }
+    }
+  ]
+}
