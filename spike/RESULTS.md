@@ -1,9 +1,16 @@
 # Phase 0 spike results (qorechain-diana)
 
 Run on 28 November 2026 (UTC) against the public testnet: chain
-`qorechain-diana` v3.2.9, EVM chain id 9800, around block 10,926,000. Raw output
-of every run is in [`results/`](results/). Explorer links use
+`qorechain-diana` v3.2.9, EVM chain id 9800, around block 10,926,000. S1 used
+the QoreX browser extension **0.4.5** in Chrome 158 on macOS. Raw output of
+every run is in [`results/`](results/). Explorer links use
 `https://explore.qore.network/tx/<hash>`.
+
+**Verdict: all seven checks pass.** The design in the brief works on diana as
+written: QoreX signs the sentence with ML-DSA-87, and a contract that rebuilds
+`qorechain-msg-v1|qorechain-diana|` + sentence verifies it with `pqcVerify`
+against the key from `pqcKeyStatus`. That was shown end to end in one
+transaction ([`0x405f7b54…fc0d`](https://explore.qore.network/tx/0x405f7b54cc8cb292b8e16421db0da26bae98f84c562d1f055b2d74d9ea70fc0d)).
 
 | Account | Role | Address |
 |---|---|---|
@@ -16,33 +23,68 @@ of every run is in [`results/`](results/). Explorer links use
 
 | # | Question | Result |
 |---|---|---|
-| S1 | Does QoreX `signArbitrary` return an ML-DSA-87 signature? | _pending: waiting for the owner's QoreX signature_ |
-| S2 | Does `pqcVerify` accept `qorechain-msg-v1\|qorechain-diana\|` + text? | **Pass** for the CLI signer (true only for the prefixed bytes). QoreX signature: _pending S1_ |
+| S1 | Does QoreX `signArbitrary` return an ML-DSA-87 signature? | **Pass**: QoreX 0.4.5 declares the capability and returns a 4,627-byte ML-DSA-87 signature (algorithm 1) over `prefix` + text; QoreSign verifies both layers against the key on chain |
+| S2 | Does `pqcVerify` accept `qorechain-msg-v1\|qorechain-diana\|` + text? | **Pass** for the QoreX and the CLI signature: true only for the prefixed bytes |
 | S3 | Live `pqcKeyStatus` shape | **Pass**: 4 outputs; owner registered, algorithm 1, 2,592-byte key, possession proven |
 | S4 | Empty return from an inactive precompile, and our fail-closed guard | **Pass**: `0x` returned; the probe reverts `PrecompileUnavailable` locally and live |
-| S5 | Gas | **Pass**: minimal execute 228,674 gas; direct `pqcVerify` tx 321,010 (estimate) |
+| S5 | Gas | **Pass**: minimal execute 211,598 to 228,674 gas; direct `pqcVerify` tx about 321,000 (estimate) |
 | S6 | Limits | **Pass, with a finding**: 30,000,000 / 16,384 as documented, but `pqcVerify` is not capped at 16,384 bytes in `eth_call` |
 | S7 | Scoped window from code | **Pass**: the allowed target passes; another recipient and a contract creation are refused |
 | — | Precompile addresses in lowercase | **Pass**: the mixed-case spelling does not compile |
 
 ## S1: QoreX `signArbitrary`
 
-_Pending. The page at `s1/index.html` (served by `pnpm s1:serve`) asks QoreX to
-sign a fixed seven-line test sentence; `pnpm s1:check` then verifies it._
+The local page `s1/index.html` (served by `pnpm s1:serve` on 127.0.0.1 only)
+asked QoreX to sign a fixed seven-line test sentence with the owner's Account 2
+(Ethereum, coin 60). It never asks for a phrase or key. The owner approved in
+QoreX ([`results/s1-signarbitrary.json`](results/s1-signarbitrary.json),
+checked by `pnpm s1:check` into [`results/s1-check.json`](results/s1-check.json)).
+
+```text
+SeeSign v1 | qorechain-diana
+SPIKE TEST ONLY - NOT A REAL ACTION
+wallet
+0xbEf70088bFB30C3bc6c89d2eb5aE49080C6F24DC
+TRANSFER 5.00 fUSD to @alice
+0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed
+nonce 0 | expires block 99999999
+```
+
+| Check | Result |
+|---|---|
+| `window.qorex.native.capabilities` | `listAccounts`, `connectProofPicksAccount`, `executeRequest`, `signAndBroadcast`, `signDirectAddsPqcLayer`, **`signArbitrary`** |
+| Account | `qor1hmmspz9lkvxrh3kgn5htttjfpqxx7fxuzm2yl2`, algo `ethsecp256k1` (coin 60) |
+| Returned object | `signatureType: "ml-dsa-87-hybrid"`; `classical` (ADR-36, `eth_secp256k1`, 64 bytes); `pq.algorithmId: 1`; Keplr-style `pub_key` and `signature` fields |
+| ML-DSA-87 part | **4,627 bytes** (6,172 base64 characters) |
+| Text | 219 bytes, 7 lines, printable ASCII plus LF only, signed unchanged |
+| QoreX `verifyArbitrary` | true |
+| `@qorechain/qoresign` `verifyMessageWithChain` (both layers, key from chain) | **verified** |
+| FIPS 204 verify (`@noble/post-quantum`) with the key from `pqcKeyStatus` | true over `prefix` + text, false over the bare text |
+
+The `@qorechain/qorex-types` 0.1.0 typing for `signArbitrary` is
+`Promise<never>` ("refused in current builds"), which is out of date: call
+`window.qorex.native.signArbitrary` and cast. How the QoreX approval window
+displayed the line breaks and the two full addresses: _to be added from the
+owner's report_.
 
 ## S2: the message prefix
 
 `pqcVerify` (`0x…0a01`) was called directly with `eth_call` (no window needed)
 over the same seven-line test sentence ([`results/s2-verify.json`](results/s2-verify.json)).
 
-| Case | CLI signer (account B, SDK `pqcSign`) | QoreX signature |
+| Case | QoreX signature (owner) | CLI signer (account B, SDK `pqcSign`) |
 |---|---|---|
-| A `qorechain-msg-v1\|qorechain-diana\|` + text | **true** | _pending_ |
-| B bare text, no prefix | false | _pending_ |
-| C one byte changed (`5.00` to `6.00`) | false | _pending_ |
-| D someone else's public key | false | _pending_ |
-| E mainnet chain id in the prefix | false | _pending_ |
-| F signature truncated to 4,626 bytes | false (no revert) | _pending_ |
+| A `qorechain-msg-v1\|qorechain-diana\|` + text | **true** | **true** |
+| B bare text, no prefix | false | false |
+| C one byte changed (`5.00` to `6.00`) | false | false |
+| D someone else's public key | false | false |
+| E mainnet chain id in the prefix | false | false |
+| F signature truncated to 4,626 bytes | false (no revert) | false (no revert) |
+
+The same holds inside a contract: `SpikeProbe.verifyAndBump` rebuilt the
+prefixed bytes on chain and accepted the QoreX signature in tx
+[`0x405f7b54…fc0d`](https://explore.qore.network/tx/0x405f7b54cc8cb292b8e16421db0da26bae98f84c562d1f055b2d74d9ea70fc0d)
+(`Verified` event, signer `0xbEf7…24DC`).
 
 `pqcVerify` checks plain ML-DSA-87 (FIPS 204, empty context) over exactly the
 bytes it is given, so the contract must pass the prefixed bytes. A malformed
@@ -89,21 +131,24 @@ Account B's key was registered with a proof of possession in tx
 
 ## S5: gas
 
-Measured with `eth_estimateGas` and a real transaction from account B through
-its scoped window ([`results/s5-gas-cli.json`](results/s5-gas-cli.json)). Base
-fee 100 gwei, gas price 112.5 gwei.
+Measured with `eth_estimateGas` and real transactions from account B through
+its scoped window ([`results/s5-gas-cli.json`](results/s5-gas-cli.json),
+[`results/s5-gas-owner.json`](results/s5-gas-owner.json)). Base fee 100 gwei,
+gas price 112.5 gwei. Sentence: the 219-byte S1 text (252 bytes with the prefix).
 
 | What | Gas | Notes |
 |---|---|---|
-| Minimal execute `verifyAndBump`: key status + prefixed `pqcVerify` + state change + event | **228,674** used (estimate exact) | 233-byte sentence; calldata 5,028 B; tx [`0x2fbd207f…1b42`](https://explore.qore.network/tx/0x2fbd207f57659936d24eab6c591c79e89f7b2f08f0d86a3a2ef2ead80d151b42); 0.0257 QOR |
-| A transaction straight to `pqcVerify` with the key in calldata | 321,010 (estimate) | matches the ~315k another builder reported |
+| Minimal execute `verifyAndBump` (key status + prefixed `pqcVerify` + counter + event), CLI signature, first write to the counter | **228,674** used (estimate exact) | calldata 5,028 B; tx [`0x2fbd207f…1b42`](https://explore.qore.network/tx/0x2fbd207f57659936d24eab6c591c79e89f7b2f08f0d86a3a2ef2ead80d151b42); 0.0257 QOR |
+| Same, QoreX signature, counter already non-zero | **211,598** used (estimate 216,540) | tx [`0x405f7b54…fc0d`](https://explore.qore.network/tx/0x405f7b54cc8cb292b8e16421db0da26bae98f84c562d1f055b2d74d9ea70fc0d); 0.0238 QOR; the 17,076 difference is the zero-to-non-zero storage write |
+| A transaction straight to `pqcVerify` with the key in calldata | 321,010 / 321,220 (estimates) | matches the ~315k another builder reported |
 | `pqcVerify` itself, by the documented formula | ~86,500 | 25,000 + 8 per input byte, 7,684-byte input |
 | Deploying SpikeProbe | 571,129 | at 100 gwei |
 
 The execute is cheaper than the direct call because the contract reads the
 2,592-byte key from `pqcKeyStatus` instead of carrying it in calldata. Sizing
-for later phases: gas limit = estimate × 1.25 (285,842 here), and at a 200 gwei
-fee cap one such transaction needs 57,169 uqor of window `maxValue`.
+for later phases: gas limit = estimate × 1.25 (285,842 for the first run), and
+at a 200 gwei fee cap one such transaction needs about 57,000 uqor of window
+`maxValue`; a 20-transaction relayer window needs about 1.2 QOR of `maxValue`.
 
 ## S6: limits
 
@@ -163,3 +208,8 @@ The EIP-55 checksum form of `0x…0a01` and `0x…0a02` is all lowercase.
    costs nothing, so the relayer can classify it before retrying.
 7. The SDK's viem chain object does not type-check with current viem; define
    the chain locally.
+8. In the web app, check `capabilities.includes("signArbitrary")`, call
+   `window.qorex.native.signArbitrary("qorechain-diana", qor1, sentence)`
+   directly (the 0.1.0 types say `never`), and send `pq.signature` (base64,
+   4,627 bytes) to the contract. A CLI signer with the SDK's `pqcSign` produces
+   signatures the same contract accepts, so drills can be scripted.

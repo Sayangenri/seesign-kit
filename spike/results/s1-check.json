@@ -1,0 +1,24 @@
+{
+  "signer": "qor1hmmspz9lkvxrh3kgn5htttjfpqxx7fxuzm2yl2",
+  "signerIsOwner": true,
+  "capabilities": [
+    "listAccounts",
+    "connectProofPicksAccount",
+    "executeRequest",
+    "signAndBroadcast",
+    "signDirectAddsPqcLayer",
+    "signArbitrary"
+  ],
+  "signatureType": "ml-dsa-87-hybrid",
+  "classicalKeyType": "eth_secp256k1",
+  "pqAlgorithmId": 1,
+  "pqSignatureBytes": 4627,
+  "textBytes": 219,
+  "textLines": 7,
+  "textIsPrintableAsciiPlusLf": true,
+  "walletVerifyArbitrary": true,
+  "verifyMessageWithChain": "verified (both layers)",
+  "localVerifyPrefixed": true,
+  "localVerifyBare": false,
+  "pass": true
+}
