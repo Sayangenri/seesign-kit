@@ -1,0 +1,7 @@
+# spike/ is deliberately not part of the workspace: it is throwaway Phase 0 code
+# with its own lockfile.
+packages:
+  - sdk
+
+allowBuilds:
+  esbuild: true

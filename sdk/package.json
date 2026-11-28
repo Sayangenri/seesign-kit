@@ -1,0 +1,24 @@
+{
+  "name": "@seesign/kit",
+  "version": "0.1.0",
+  "description": "SeeSign Kit: the QCS-1 clear-signing renderer and helpers for QoreChain (qorechain-diana testnet).",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "vectors": "tsx scripts/gen-vectors.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "viem": "^2.58.8"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

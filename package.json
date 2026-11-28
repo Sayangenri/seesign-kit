@@ -1,0 +1,12 @@
+{
+  "name": "seesign-kit",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "SeeSign Kit: contract-checked clear signing with ML-DSA-87 on QoreChain (qorechain-diana testnet).",
+  "scripts": {
+    "vectors": "pnpm --filter @seesign/kit run vectors",
+    "test": "pnpm -r run test",
+    "typecheck": "pnpm -r run typecheck"
+  }
+}

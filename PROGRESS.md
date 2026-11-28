@@ -18,9 +18,17 @@ Submission deadline: **2 December 2026, 23:59 UTC**.
   (tx `0x405f7b54…fc0d`, 211,598 gas). Scoped windows admit only the listed
   target and refuse contract creation.
 
+- **Phase 1, the QCS-1 spec (28 Nov):** [SPEC.md](SPEC.md) with the grammar,
+  field rules, refusal rule and error order, signing and wallet rules, and a
+  worked example with exact bytes for all six actions.
+  [test-vectors/qcs1.json](test-vectors/qcs1.json): 50 render-or-refuse
+  vectors and 7 lookalike vectors. The TypeScript reference renderer
+  (`sdk/src/qcs1.ts`) passes all of them, plus a 5,000-case seeded fuzz and a
+  check that SPEC.md's examples match the vectors byte for byte (83 tests).
+
 ## In progress
 
-- Waiting for the owner's go-ahead to start Phase 1 (QCS-1 spec and vectors).
+- Waiting for the owner's go-ahead to start Phase 2 (contracts).
 
 ## Blocked
 
@@ -45,3 +53,9 @@ Submission deadline: **2 December 2026, 23:59 UTC**.
 | 2026-11-28 | Gas budget about 230k per PQ-gated action; gas limit = estimate × 1.25 | S5 measured 211,598 to 228,674 for the minimal execute |
 | 2026-11-28 | Deploy under a short unscoped window, then use scoped windows only | Scoped windows refuse contract creation (S7) |
 | 2026-11-28 | Spike account B (`0x7B4B…045c`) is testnet-only and stays the deployer for now | Registered with proof of possession; its secrets live only in the gitignored `.env` |
+| 2026-11-28 | QCS-1 prints the token's address on its own line, not only its symbol | Anyone can deploy a token named `fUSD`; the address is what the signature must bind |
+| 2026-11-28 | Labels are lower-case ASCII `[a-z0-9._-]`, 1 to 32 bytes, unique, never starting with `0x` | No homoglyphs, no `Bob`/`bob` pairs, no label that reads like an address, no field that can fake a line |
+| 2026-11-28 | Amounts use `,` thousands separators and at least two decimals | A 5 is easy to tell from a 500 or a 5,000 when reading the sentence |
+| 2026-11-28 | `UPGRADE` migrates funds to a new factory wallet of the same owner; no proxy | No `delegatecall` or storage-layout risk, a simpler audit; the new wallet is held by the same ML-DSA-87 key |
+| 2026-11-28 | Safety actions (`REMOVE_PAYEE`, `CANCEL_ADD`, lowering a limit) accept the classical owner key or a PQ signature | They cannot move funds; the PQ form lets them go through the relayer too |
+| 2026-11-28 | The TypeScript reference renderer was written in Phase 1 | It produced the vectors' exact bytes; in Phase 4 it becomes the SDK's `renderIntent` |
