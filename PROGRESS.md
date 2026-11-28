@@ -26,9 +26,21 @@ Submission deadline: **2 December 2026, 23:59 UTC**.
   (`sdk/src/qcs1.ts`) passes all of them, plus a 5,000-case seeded fuzz and a
   check that SPEC.md's examples match the vectors byte for byte (83 tests).
 
+- **Phase 2, the contracts (28 Nov):** `contracts/` (Foundry).
+  `ClearSign.sol` (library), `SeeSignWallet.sol`, `SeeSignFactory.sol`,
+  `examples/MyEscrow.sol`. 120 Layer A tests pass, including the Solidity
+  run of all 47 Solidity conformance vectors (byte-identical to the
+  TypeScript renderer on the first run) and drills 1 to 3. Coverage of `src`:
+  100% lines, 96% branches; the uncovered branches are guards that cannot be
+  reached (`SentenceTooLong` within the field limits; a failed native send to
+  a factory wallet). Sizes: wallet 18.8 KB, factory 21.7 KB (limit 24 KB).
+  Stage 1 audit input ready: `docs/audit/stage1-source.sol`.
+
 ## In progress
 
-- Waiting for the owner's go-ahead to start Phase 2 (contracts).
+- QCAI Stage 1 audit: the owner runs it in the dashboard (it needs their sign-in).
+- Waiting for the owner's go-ahead to start Phase 3 (fuzz, invariants, real
+  ML-DSA-87 FFI tests, the differential fuzz, CI, live checks).
 
 ## Blocked
 
@@ -59,3 +71,13 @@ Submission deadline: **2 December 2026, 23:59 UTC**.
 | 2026-11-28 | `UPGRADE` migrates funds to a new factory wallet of the same owner; no proxy | No `delegatecall` or storage-layout risk, a simpler audit; the new wallet is held by the same ML-DSA-87 key |
 | 2026-11-28 | Safety actions (`REMOVE_PAYEE`, `CANCEL_ADD`, lowering a limit) accept the classical owner key or a PQ signature | They cannot move funds; the PQ form lets them go through the relayer too |
 | 2026-11-28 | The TypeScript reference renderer was written in Phase 1 | It produced the vectors' exact bytes; in Phase 4 it becomes the SDK's `renderIntent` |
+| 2026-11-28 | `ClearSign` is an internal library (inlined) | Reusable by any contract with one import (see `MyEscrow`); no linking at deploy time |
+| 2026-11-28 | In signed actions every other check runs before the signature check | An action that would fail anyway is refused cheaply with a clear error; the signature is checked last, then the nonce is used up, then funds move |
+| 2026-11-28 | Drill 1 runs with a fUSD daily limit of at least 500 | So the tampered 500 fUSD call reaches the signature check and fails with `BadPqcSignature`, not `OverDailyLimit` |
+| 2026-11-28 | Daily limits reset per UTC day (`block.timestamp / 1 days`) | Simple and predictable; validator time skew of seconds does not matter at this scale |
+| 2026-11-28 | Payee Book: at most 16 entries, at most 4 pending; at most 8 tokens with limits | Bounds every loop (lookalike checks, upgrade) and the gas of each action |
+| 2026-11-28 | `pause` and `unpause` are classical owner calls; a pause freezes transfers, adds, finalising, raising limits and upgrades | They cannot move funds. A stolen classical key can toggle the pause but every signed action still needs the ML-DSA-87 key. Recorded as a known limit for the threat model |
+| 2026-11-28 | An upgrade skips a token that will not report or send its balance, and emits `UpgradeTokenSkipped` | One misbehaving token must not trap the others (found by `forge lint`, calls-loop) |
+| 2026-11-28 | The wallet exposes `preview*` views that return the exact sentence | The web app and SDK can show the contract's own sentence, and cross-check it against the TypeScript renderer |
+| 2026-11-28 | `createWallet` is permissionless but needs the owner's registered, possession-proven key | The relayer onboards users without their sending an EVM transaction; a wallet does nothing without the owner's signatures |
+| 2026-11-28 | The Stage 1 audit input bundles our four contracts and imports OpenZeppelin instead of inlining it | So the auditor reviews our code; `contracts/script/audit-bundle.sh` rebuilds it for Stage 2 |
