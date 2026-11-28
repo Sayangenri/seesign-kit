@@ -36,11 +36,19 @@ Submission deadline: **2 December 2026, 23:59 UTC**.
   a factory wallet). Sizes: wallet 18.8 KB, factory 21.7 KB (limit 24 KB).
   Stage 1 audit input ready: `docs/audit/stage1-source.sol`.
 
+- **QCAI Stage 1 (28 Nov, 20:11 UTC):** 78/100, risk Medium, 5 findings (1
+  High, 2 Medium, 1 Low, 1 Info), run by the owner with the Ethereum
+  (EVM/Solidity) setting. None was a vulnerability: 2 by design, 2 false
+  positives, 1 bounded by design. Each has regression tests
+  (`contracts/test/AuditStage1.t.sol`, 11 tests, 4 of them fuzz) and the access
+  model is now explicit in NatSpec. Mapping in [docs/AUDIT.md](docs/AUDIT.md);
+  report in `docs/audit/stage1-2026-11-28.pdf`. Contracts: 131 tests pass.
+
 ## In progress
 
-- QCAI Stage 1 audit: the owner runs it in the dashboard (it needs their sign-in).
 - Waiting for the owner's go-ahead to start Phase 3 (fuzz, invariants, real
   ML-DSA-87 FFI tests, the differential fuzz, CI, live checks).
+- QCAI Stage 2: on the final contracts, after Phase 8 (target 80 or more).
 
 ## Blocked
 
