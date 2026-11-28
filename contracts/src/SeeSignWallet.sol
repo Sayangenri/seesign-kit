@@ -23,7 +23,18 @@ interface ISeeSignFactory {
 ///         actions. Safety actions the owner's classical (secp256k1) address may
 ///         call directly: removePayee, cancelAdd, setLimitClassical (lower only),
 ///         pause, unpause. None of those can move funds.
-/// @dev    Funds stay in this contract: native QOR and ERC-20s, no allowances.
+/// @dev    Access control. Signed actions deliberately have no msg.sender check:
+///         their access control is the owner's ML-DSA-87 signature over the
+///         sentence the contract builds from the call's own arguments, verified in
+///         `_consume` (pqcKeyStatus + pqcVerify) before any state change or
+///         external call. A caller without that signature is refused with
+///         BadPqcSignature; a signature for any other arguments, wallet, chain or
+///         nonce is refused the same way. Classical calls are `onlyOwner`, and
+///         `setLimitClassical` can only lower a limit (LimitRaiseNeedsPq).
+///
+///         Funds stay in this contract: native QOR and ERC-20s, no allowances.
+///         Every loop is bounded: the Payee Book holds at most MAX_PAYEES entries
+///         and at most MAX_TOKENS tokens carry a limit.
 contract SeeSignWallet is ReentrancyGuard {
     using SafeERC20 for IERC20;
 
@@ -162,7 +173,10 @@ contract SeeSignWallet is ReentrancyGuard {
         emit PayeeAddPending(payee, label, at);
     }
 
-    /// SET_LIMIT: set a token's daily limit. Raising is refused while paused.
+    /// SET_LIMIT: set a token's daily limit, up or down. Raising is refused while paused.
+    /// @dev Authorised only by the owner's ML-DSA-87 signature over the SET_LIMIT
+    ///      sentence (checked in `_consume`); the classical key can only lower a
+    ///      limit, through `setLimitClassical`.
     function setLimit(address token, uint256 newLimit, uint64 nonce_, uint64 expiry, bytes calldata signature) external {
         _begin(nonce_, expiry);
         uint256 old = dailyLimit[token];
@@ -170,7 +184,7 @@ contract SeeSignWallet is ReentrancyGuard {
         bytes memory sentence = previewSetLimit(token, newLimit, nonce_, expiry);
         _track(token);
 
-        _consume(sentence, signature);
+        _consume(sentence, signature); // access control: reverts unless the owner's PQ key signed this sentence
         dailyLimit[token] = newLimit;
         emit LimitSet(token, old, newLimit, true);
     }
@@ -224,7 +238,10 @@ contract SeeSignWallet is ReentrancyGuard {
     }
 
     /// Make a pending payee usable once its timelock has passed. Anyone may call it:
-    /// the add was already signed; this only ends the wait.
+    /// the add was already signed by the owner's ML-DSA-87 key; this only ends the
+    /// wait. Calling it first (front-running) changes nothing: before `readyAt` it
+    /// reverts, after it the result is the same whoever calls, and the owner can
+    /// cancel the add at any time before then.
     function finalizeAdd(address payee) external whenNotPaused {
         uint64 at = readyAt[payee];
         if (at == 0) revert NotPending(payee);
@@ -426,6 +443,8 @@ contract SeeSignWallet is ReentrancyGuard {
         delete readyAt[payee];
     }
 
+    /// Swap-and-pop removal. `list` is the Payee Book or the pending list, so it
+    /// never holds more than MAX_PAYEES entries.
     function _removeFrom(address[] storage list, address item) private {
         uint256 n = list.length;
         for (uint256 i = 0; i < n; ++i) {
@@ -444,6 +463,8 @@ contract SeeSignWallet is ReentrancyGuard {
         _tokens.push(token);
     }
 
+    /// Called only after `amount <= remainingToday(token)` was checked, so the
+    /// running total never exceeds the limit (and 0.8 arithmetic is checked anyway).
     function _recordSpend(address token, uint256 amount) private {
         uint64 day = _today();
         if (_spentDay[token] != day) {
