@@ -2,6 +2,7 @@
 # with its own lockfile.
 packages:
   - sdk
+  - scripts
 
 allowBuilds:
   esbuild: true

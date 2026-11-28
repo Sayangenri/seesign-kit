@@ -44,10 +44,25 @@ Submission deadline: **2 December 2026, 23:59 UTC**.
   model is now explicit in NatSpec. Mapping in [docs/AUDIT.md](docs/AUDIT.md);
   report in `docs/audit/stage1-2026-11-28.pdf`. Contracts: 131 tests pass.
 
+- **Phase 3, testing (28 Nov):**
+  - Layer A: 138 Foundry tests, now with a renderer fuzz suite (any input gives
+    a well-formed sentence with the action's fixed line count, or a QCS-1
+    refusal; amounts read back exactly) and wallet invariants (funds leave only
+    through PQ-verified transfers to book payees; the nonce moves by exactly one
+    per verified action; payees only after a verified add and its timelock).
+  - Layer B (`FOUNDRY_PROFILE=ffi`): a real FIPS 204 verifier behind
+    `pqcVerify` through FFI; every flow with real ML-DSA-87 signatures; the real
+    QoreX 0.4.5 signature from the spike passes the same check. The
+    TypeScript-vs-Solidity differential test: 2,000 random cases per run,
+    17,000 checked across seeds with no mismatch.
+  - Layer C: contracts deployed to diana (`deployments/diana.json`);
+    `scripts/live-check.ts` runs the happy path and every drill as real
+    transactions (see EVIDENCE.md).
+  - CI: `.github/workflows/ci.yml` runs all of it on every push.
+
 ## In progress
 
-- Waiting for the owner's go-ahead to start Phase 3 (fuzz, invariants, real
-  ML-DSA-87 FFI tests, the differential fuzz, CI, live checks).
+- Waiting for the owner's go-ahead to start Phase 4 (the SDK).
 - QCAI Stage 2: on the final contracts, after Phase 8 (target 80 or more).
 
 ## Blocked
@@ -89,3 +104,7 @@ Submission deadline: **2 December 2026, 23:59 UTC**.
 | 2026-11-28 | The wallet exposes `preview*` views that return the exact sentence | The web app and SDK can show the contract's own sentence, and cross-check it against the TypeScript renderer |
 | 2026-11-28 | `createWallet` is permissionless but needs the owner's registered, possession-proven key | The relayer onboards users without their sending an EVM transaction; a wallet does nothing without the owner's signatures |
 | 2026-11-28 | The Stage 1 audit input bundles our four contracts and imports OpenZeppelin instead of inlining it | So the auditor reviews our code; `contracts/script/audit-bundle.sh` rebuilds it for Stage 2 |
+| 2026-11-28 | FFI tests live in `contracts/test-ffi` under a separate `ffi` profile | A plain `forge test` never runs shell commands |
+| 2026-11-28 | The differential test batches: Solidity writes every case to a file, one FFI call checks them all in TypeScript | 2,000 cases in about 3 seconds instead of one process per case |
+| 2026-11-28 | The scripted live check uses account B as wallet owner and submitter | B has its own registered, possession-proven ML-DSA-87 key, so every drill runs unattended with real signatures; the owner's QoreX wallet is used in the web app and the Attack Lab |
+| 2026-11-28 | Live-check payees are the owner's two QoreX accounts | Test transfers come back to the owner instead of being burned |

@@ -1,5 +1,7 @@
 # SeeSign Kit
 
+[![CI](https://github.com/Sayangenri/seesign-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/Sayangenri/seesign-kit/actions/workflows/ci.yml)
+
 Clear signing that the contract itself checks. The wallet contract rebuilds a
 human-readable sentence from the call data, and the user's ML-DSA-87 signature
 over that exact sentence is verified on chain with QoreChain's `pqcVerify`
@@ -11,11 +13,42 @@ track. Testnet only: `qorechain-diana`, EVM chain id 9800.
 
 **Status:** in progress. See [PROGRESS.md](PROGRESS.md). Done so far: the Phase 0
 spike on diana ([spike/RESULTS.md](spike/RESULTS.md)), the QCS-1 spec
-([SPEC.md](SPEC.md)) with its [conformance vectors](test-vectors/), and the
-contracts ([contracts/](contracts/)).
+([SPEC.md](SPEC.md)) with its [conformance vectors](test-vectors/), the
+contracts ([contracts/](contracts/)), the test suites, and the live check on
+diana ([EVIDENCE.md](EVIDENCE.md)).
 
 **Audit:** QCAI Stage 1 scored 78/100 (Ethereum (EVM/Solidity) setting); every
 finding is answered with a regression test in [docs/AUDIT.md](docs/AUDIT.md).
 Stage 2 runs on the final contracts.
+
+## Tests
+
+| Layer | What | Count |
+|---|---|---|
+| A: logic | Foundry, precompile stand-ins etched at `0x…0a01` / `0x…0a02`: every action and revert path, the three drills, renderer fuzz, wallet invariants, all QCS-1 vectors | 138 tests (fuzz 512 runs, invariants 128 × 48 calls) |
+| B: real ML-DSA-87 | Foundry with FFI: a real FIPS 204 verifier behind `pqcVerify`, real signatures for every flow, and a real QoreX 0.4.5 signature | 7 tests |
+| B: differential | The TypeScript and Solidity renderers on random inputs, byte for byte | 2,000 cases per CI run (17,000 checked, no mismatch) |
+| TypeScript | QCS-1 reference renderer: every vector, 5,000-case seeded fuzz, SPEC.md examples | 83 tests |
+| C: live | The happy path and every drill on qorechain-diana | see [EVIDENCE.md](EVIDENCE.md) |
+
+Coverage of the contracts (`forge coverage`, Layer A):
+
+| Contract | Lines | Statements | Branches | Functions |
+|---|---|---|---|---|
+| `ClearSign.sol` | 100% | 99.6% | 96.9% | 100% |
+| `SeeSignWallet.sol` | 100% | 98.7% | 95.1% | 100% |
+| `SeeSignFactory.sol` | 100% | 100% | 100% | 100% |
+| `examples/MyEscrow.sol` | 100% | 100% | 100% | 100% |
+
+The uncovered branches are guards that cannot be reached (the 512-byte
+sentence cap, which the field limits keep at 396; a failed QOR send to a
+factory wallet).
+
+```bash
+cd contracts && ./install-deps.sh
+forge test                          # Layer A
+FOUNDRY_PROFILE=ffi forge test -vv  # Layer B: real ML-DSA-87 and the differential test (needs pnpm install)
+pnpm install && pnpm test           # TypeScript
+```
 
 Licence: [MIT](LICENSE).

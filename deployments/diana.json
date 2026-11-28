@@ -1,0 +1,37 @@
+{
+  "network": "qorechain-diana",
+  "evmChainId": 9800,
+  "deployedAt": "2026-11-28T20:33:08.591Z",
+  "commit": "0922467",
+  "deployer": {
+    "evm": "0x7B4Be2cD435815335A29598c420A695203fd045c",
+    "qor": "qor10d979n2rtq2nxk3ftxxyyznf2gpl6pzuzkmrnm"
+  },
+  "window": {
+    "hash": "1DC0233B7B58638CE960CB9B747C2B4864362F7DDA48FFFD18667971A32451B8",
+    "height": 10929772
+  },
+  "contracts": {
+    "SeeSignFactory": {
+      "address": "0x61931F3E9Cac31687Cc53DfC52A833C681d60DbC",
+      "tx": "0x45211abc9c5a54eba36e4b3987fc98c2102e25384cd91ae19587183ccb759949",
+      "block": "10929775",
+      "gasUsed": "4736579",
+      "timelockSeconds": 300
+    },
+    "MyEscrow": {
+      "address": "0xD546C87995705DE1fb9426e11f6A9394C0650550",
+      "tx": "0xcb7c192081490453ef4807e5944cd2bd1c94d71c24f44f064e837a09a9a91123",
+      "block": "10929777",
+      "gasUsed": "1477719",
+      "buyer": "0x7B4Be2cD435815335A29598c420A695203fd045c",
+      "seller": "0xdbF03B407c01E7cD3CBea99509d93f8DDDC8C6FB",
+      "value": "10000000000000000"
+    }
+  },
+  "notes": [
+    "ClearSign is an internal library: it is compiled into each contract, not deployed on its own.",
+    "SeeSignWallet instances are created by SeeSignFactory.createWallet.",
+    "Testnet only. The explorer has no source verification; the sources and compiler settings are in contracts/."
+  ]
+}

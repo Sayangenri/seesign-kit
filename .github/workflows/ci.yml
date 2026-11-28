@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  typescript:
+    name: TypeScript (QCS-1 renderer, vectors, scripts)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Conformance vectors are up to date
+        run: pnpm vectors --check
+      - name: TypeScript tests (vectors, fuzz, SPEC.md examples)
+        run: pnpm --filter @seesign/kit test
+      - name: Typecheck
+        run: pnpm -r run typecheck
+
+  contracts:
+    name: Contracts (Layer A, Layer B real ML-DSA-87, differential)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.8.1
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Node dependencies for the FFI helpers
+        run: pnpm install --frozen-lockfile
+      - name: Solidity dependencies
+        run: ./install-deps.sh
+        working-directory: contracts
+      - name: Build and sizes
+        run: forge build --sizes
+        working-directory: contracts
+      - name: Layer A (mocked precompiles, fuzz, invariants, conformance vectors)
+        run: forge test
+        working-directory: contracts
+      - name: Layer B (real ML-DSA-87 through FFI) and the TS-vs-Solidity differential test
+        run: forge test -vv
+        working-directory: contracts
+        env:
+          FOUNDRY_PROFILE: ffi
+          DIFF_SEED: ${{ github.run_number }}
+          DIFF_CASES: 2000
+      - name: Coverage
+        run: forge coverage --report summary
+        working-directory: contracts

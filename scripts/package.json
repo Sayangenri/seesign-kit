@@ -1,0 +1,24 @@
+{
+  "name": "@seesign/scripts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Deployment and the live check on qorechain-diana (testnet only).",
+  "scripts": {
+    "deploy": "tsx --env-file=../.env deploy.ts",
+    "live-check": "tsx --env-file=../.env live-check.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@cosmjs/stargate": "^0.39.0",
+    "@qorechain/sdk": "0.14.0",
+    "@seesign/kit": "workspace:*",
+    "viem": "^2.58.8"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
