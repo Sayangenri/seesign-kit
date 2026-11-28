@@ -14,7 +14,9 @@ dist/
 out/
 cache/
 broadcast/
-lib/
+# Foundry dependencies (installed by contracts/install-deps.sh)
+contracts/lib/
+spike/lib/
 coverage/
 lcov.info
 .vercel/
