@@ -183,8 +183,10 @@ LF           = %x0A
 ## 6. Refusal and errors
 
 **A call that cannot be rendered is refused.** A QCS-1 wallet MUST NOT offer
-any entry point that moves funds or changes its rules without rendering a
-sentence: no `execute(bytes)`, no raw passthrough, no "advanced mode".
+any entry point that moves funds, adds a payee, raises a limit or replaces the
+wallet without verifying a signature over a rendered sentence: no
+`execute(bytes)`, no raw passthrough, no "advanced mode". Entry points that can
+only make the wallet safer (§7.5) MAY skip the sentence.
 
 | Code | Refused when | Raised by |
 |---|---|---|
