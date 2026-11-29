@@ -23,8 +23,11 @@ From the repository root, after `pnpm install`:
 pnpm seesign --help
 ```
 
-Or call `node_modules/.bin/seesign` directly. The bin loads the TypeScript
-sources through `tsx`, so there is no build step.
+Inside this repository, `npx seesign …` and `node_modules/.bin/seesign` run
+the same local CLI with no download (checked with `npx --no-install`). The CLI
+is not published to npm, so always run it from this repository: elsewhere,
+`npx seesign` would fetch whatever npm package has that name. The bin loads the
+TypeScript sources through `tsx`, so there is no build step.
 
 ## Your testnet key
 
