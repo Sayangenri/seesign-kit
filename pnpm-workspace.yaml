@@ -5,6 +5,7 @@ packages:
   - scripts
   - relayer
   - cli
+  - web
 
 allowBuilds:
   esbuild: true

@@ -53,10 +53,21 @@ export class RelayerError extends Error {
 
 export interface Sent {
   hash: Hex;
-  status: "success" | "reverted";
+  /** "pending": broadcast, but not mined within the wait (the caller can poll the receipt). */
+  status: "success" | "reverted" | "pending";
   gasUsed: bigint;
   block: bigint;
 }
+
+export interface ChainOptions {
+  /** The one contract this account's EVM window admits (default: the factory). */
+  windowTarget?: Address;
+  /** How long `send` waits for a receipt before answering "pending" (default 120 s). */
+  receiptWaitMs?: number;
+}
+
+/** Broadcast errors that mean "this nonce is taken": by our own earlier broadcast, or by another process. */
+const NONCE_TAKEN = /nonce too low|invalid nonce|invalid sequence|replacement transaction underpriced|nonce has already been used/i;
 
 export class Chain {
   readonly client: PublicClient;
@@ -64,15 +75,21 @@ export class Chain {
   private readonly wallet;
   private lock: Promise<unknown> = Promise.resolve();
 
+  readonly windowTarget: Address;
+  private readonly receiptWaitMs: number;
+
   constructor(
     readonly cfg: RelayerConfig,
     readonly account: UnifiedAccount,
     privateKey: Hex,
+    opts: ChainOptions = {},
   ) {
     const transport = http(cfg.evmRpc, { timeout: 30_000, retryCount: 4, retryDelay: 1_000 });
     this.client = createPublicClient({ chain: dianaChain, transport }) as PublicClient;
     this.wallet = createWalletClient({ account: privateKeyToAccount(privateKey), chain: dianaChain, transport });
     this.address = this.wallet.account.address;
+    this.windowTarget = opts.windowTarget ?? cfg.factory;
+    this.receiptWaitMs = opts.receiptWaitMs ?? 120_000;
   }
 
   /** Runs `fn` alone: one window change or transaction at a time (a single nonce stream). */
@@ -132,7 +149,7 @@ export class Chain {
   /** Makes sure the window can carry a transaction that takes `need` uqor; renews it if needed. */
   async ensureWindow(need: bigint): Promise<WindowState> {
     const w = await this.window();
-    const d = decideWindow(w, this.cfg, await this.blockNumber(), need);
+    const d = decideWindow(w, this.cfg, await this.blockNumber(), need, this.windowTarget);
     if (d.kind === "use") return w;
     if (d.kind === "cooldown") {
       throw new RelayerError(503, "WINDOW_COOLDOWN", `${d.reason}; try again in about ${d.readyInBlocks} blocks`);
@@ -141,7 +158,7 @@ export class Chain {
     return this.window();
   }
 
-  /** Opens (or replaces) the relayer's window, scoped to the factory alone. Signed hybrid. */
+  /** Opens (or replaces) this account's window, scoped to `windowTarget` alone. Signed hybrid. */
   async openWindow(): Promise<{ hash: string; height: number }> {
     const { accountNumber, sequence } = await retry(() => this.accountSequence());
     const signer = new EthNativeSigner(this.account, { signMode: "hybrid", rest: this.cfg.rest });
@@ -152,7 +169,7 @@ export class Chain {
         blocks: BigInt(this.cfg.window.blocks),
         maxTxs: BigInt(this.cfg.window.txs),
         maxValue: this.cfg.window.maxUqor,
-        allowedTargets: [this.cfg.factory],
+        allowedTargets: [this.windowTarget],
       });
       const res = (await signer.signAndBroadcast(transport, {
         chainId: this.cfg.chainId,
@@ -183,42 +200,74 @@ export class Chain {
     return { accountNumber: BigInt(acc.account_number ?? "0"), sequence: BigInt(acc.sequence ?? "0") };
   }
 
-  /** Signs locally, broadcasts (idempotently), waits for the receipt. Call inside `exclusive`. */
-  async send(tx: { to: Address; data: Hex; gas: bigint }): Promise<Sent> {
-    const f = await this.fees();
-    const nonce = await retry(() => this.client.getTransactionCount({ address: this.address, blockTag: "pending" }));
-    const serialized = await this.wallet.signTransaction({
-      account: this.wallet.account,
-      chain: dianaChain,
-      type: "eip1559",
-      to: tx.to,
-      data: tx.data,
-      value: 0n,
-      gas: tx.gas,
-      nonce,
-      ...f,
-    });
-    const hash = keccak256(serialized);
+  /**
+   * Signs locally, broadcasts and waits for the receipt. Call inside `exclusive`.
+   * A retried broadcast of the same signed transaction is harmless (same hash).
+   * When another process (another serverless instance) has taken the nonce, it
+   * signs again with the next one. Past `receiptWaitMs` it answers "pending".
+   */
+  async send(tx: { to: Address; data: Hex; gas: bigint; value?: bigint }): Promise<Sent> {
+    for (let attempt = 1; ; attempt++) {
+      const f = await this.fees();
+      const nonce = await retry(() => this.client.getTransactionCount({ address: this.address, blockTag: "pending" }));
+      const serialized = await this.wallet.signTransaction({
+        account: this.wallet.account,
+        chain: dianaChain,
+        type: "eip1559",
+        to: tx.to,
+        data: tx.data,
+        value: tx.value ?? 0n,
+        gas: tx.gas,
+        nonce,
+        ...f,
+      });
+      const hash = keccak256(serialized);
+      if ((await this.broadcast(serialized, hash)) === "sent") return this.receipt(hash);
+      if (attempt >= 4) throw new RelayerError(503, "NONCE_BUSY", "other transactions keep taking this account's nonce; try again shortly");
+      await sleep(700 * attempt);
+    }
+  }
+
+  private async broadcast(serialized: Hex, hash: Hex): Promise<"sent" | "nonce-taken"> {
+    let outcome: "sent" | "nonce-taken" = "sent";
     await retry(async () => {
       try {
         await this.client.sendRawTransaction({ serializedTransaction: serialized });
       } catch (err) {
         const text = err instanceof BaseError ? `${err.shortMessage} ${err.details ?? ""}` : String(err);
-        if (/already known|already in mempool|nonce too low/i.test(text)) return;
+        if (/already known|already in mempool/i.test(text)) return;
+        if (NONCE_TAKEN.test(text)) {
+          // Our own earlier attempt may have landed (then the hash is known); otherwise someone else took the nonce.
+          outcome = (await this.known(hash)) ? "sent" : "nonce-taken";
+          return;
+        }
         if (/does not admit this transaction|window/i.test(text)) {
-          throw new RelayerError(503, "WINDOW_REFUSED", `the relayer's EVM window refused the transaction: ${text.slice(0, 200)}`);
+          throw new RelayerError(503, "WINDOW_REFUSED", `the EVM window refused the transaction: ${text.slice(0, 200)}`);
         }
         throw err;
       }
     });
-    const deadline = Date.now() + 180_000;
+    return outcome;
+  }
+
+  private async known(hash: Hex): Promise<boolean> {
+    try {
+      await this.client.getTransaction({ hash });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  private async receipt(hash: Hex): Promise<Sent> {
+    const deadline = Date.now() + this.receiptWaitMs;
     for (;;) {
       try {
         const r = await this.client.getTransactionReceipt({ hash });
         return { hash, status: r.status, gasUsed: r.gasUsed, block: r.blockNumber };
       } catch {}
-      if (Date.now() > deadline) throw new RelayerError(504, "NO_RECEIPT", `no receipt for ${hash} yet`);
-      await sleep(1_500);
+      if (Date.now() > deadline) return { hash, status: "pending", gasUsed: 0n, block: 0n };
+      await sleep(1_200);
     }
   }
 

@@ -1,0 +1,40 @@
+{
+  "note": "Hybrid-signed native transactions (secp256k1 + ML-DSA-87) on qorechain-diana, checked with qore-cli pq status or the PQCHybridSignature extension.",
+  "rows": [
+    {
+      "hash": "A1EE8070BF629FC733CCA261AE9F7B8848ABDD8920F60072C6CC39EE753B98D9",
+      "from": "owner (QoreX Account 2)",
+      "what": "QoreX registers the ML-DSA-87 key, with proof of possession"
+    },
+    {
+      "hash": "288BB0438B1A20DD65B44DE861473AD932174E88AB178E9DC44A257D6024283F",
+      "from": "owner (QoreX Account 2)",
+      "what": "0.1 QOR to Account 1 (tier pqc, verified)"
+    },
+    {
+      "hash": "EE824D30107D840BEF0955ADEB45E7D5E55B5790AC9EEA4335EF52DC43AA69CD",
+      "from": "QoreX Account 1",
+      "what": "10 QOR to account B (tier pqc, verified)"
+    },
+    {
+      "hash": "AF61CF46940405C9C3CF04CA5A9F20933862B89AEF04F2B97AC9828EF662F682",
+      "from": "account B",
+      "what": "opens a scoped EVM window (tier pqc, verified)"
+    },
+    {
+      "hash": "119105B8E405BE4F86D5C7134ED89D2055D88D1433AB74CA3BD34BC9C0D3457D",
+      "from": "relayer",
+      "what": "registers its ML-DSA-87 key with proof of possession"
+    },
+    {
+      "hash": "14CB188EA69F93D768530B926550D11792A873043097C4EB16B277A34C341ADA",
+      "from": "relayer",
+      "what": "opens its EVM window, scoped to the factory alone"
+    },
+    {
+      "hash": "9071832B2C32B83C8C5FD7D63CFA1A8D93887DFEC70D81B733DB11C84DD5C5B4",
+      "from": "relayer",
+      "what": "renews that window (PQCHybridSignature extension, algorithm 1)"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "name": "@seesign/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "SeeSign web app: wallet, sign screen, Attack Lab and proof page (qorechain-diana testnet only).",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "vercel-build": "node scripts/build-vercel.mjs",
+    "preview": "vite preview",
+    "test": "vitest run --passWithNoTests",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@seesign/kit": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "viem": "^2.58.8"
+  },
+  "devDependencies": {
+    "@hono/node-server": "^2.1.11",
+    "@seesign/relayer": "workspace:*",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}

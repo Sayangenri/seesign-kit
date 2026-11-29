@@ -6,6 +6,16 @@
  *   POST /relay                { wallet, data, drill? }  submit a signed wallet call through the factory
  *   POST /wallets              { owner }                 the owner's wallet, created if there is none
  *   GET  /wallets/:owner       the owner's wallets
+ *
+ * With a Lab (the DEMO and BAIT accounts configured), the Attack Lab too:
+ *   GET  /lab/state                                      the demo and bait wallets, and the published bait key
+ *   POST /lab/drill1           { variant? }              signed shown sentence + the tampered and honest calls
+ *   POST /lab/drill2           { step }                  the bait's stolen classical key tries; sent on chain
+ *   POST /lab/drill3                                     a signed lookalike ADD_PAYEE call
+ *   POST /lab/replay                                     the exact call of a transfer that already went through
+ *   POST /lab/expired                                    a transfer signed with an expiry that has passed
+ *   POST /lab/timelock                                   a signed ADD_PAYEE of a fresh address + its early finalize
+ *   POST /lab/timelock/cancel  { payee }                 cleans up that payee (signed CANCEL_ADD, relayed)
  */
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -14,6 +24,7 @@ import { getAddress, isAddress } from "viem";
 import { RelayerError } from "./chain.ts";
 import type { RelayerConfig } from "./config.ts";
 import { RateLimiter } from "./ratelimit.ts";
+import type { Drill1Variant, Drill2Step, Lab } from "./lab.ts";
 import type { Relayer } from "./relay.ts";
 
 export function clientIp(c: Context): string {
@@ -25,7 +36,7 @@ export function clientIp(c: Context): string {
   return incoming?.socket?.remoteAddress ?? "unknown";
 }
 
-export function createApp(relayer: Relayer, cfg: RelayerConfig, opts: { now?: () => number; basePath?: string } = {}) {
+export function createApp(relayer: Relayer, cfg: RelayerConfig, opts: { now?: () => number; basePath?: string; lab?: Lab } = {}) {
   const relays = new RateLimiter(cfg.limits.relayPerMinute, 60_000, opts.now);
   const drills = new RateLimiter(cfg.limits.drillsPerHour, 3_600_000, opts.now);
   const creates = new RateLimiter(cfg.limits.walletsPerHour, 3_600_000, opts.now);
@@ -73,6 +84,43 @@ export function createApp(relayer: Relayer, cfg: RelayerConfig, opts: { now?: ()
     if (!isAddress(owner)) throw new RelayerError(400, "BAD_OWNER", "owner must be a 0x address");
     return c.json({ owner: getAddress(owner), wallets: await relayer.wallets(getAddress(owner)) });
   });
+
+  const lab = opts.lab;
+  if (lab) {
+    const drill = async <T>(c: Context, run: (b: Record<string, unknown>) => Promise<T>) => {
+      const tooMany = limited(c, drills, "drills");
+      if (tooMany) return tooMany;
+      const text = await c.req.text();
+      let b: Record<string, unknown> = {};
+      if (text.trim()) {
+        try {
+          b = (JSON.parse(text) ?? {}) as Record<string, unknown>;
+        } catch {
+          throw new RelayerError(400, "BAD_JSON", "the body must be JSON");
+        }
+      }
+      return c.json(await run(b));
+    };
+    app.get("/lab/state", async (c) => c.json(await lab.state()));
+    app.post("/lab/drill1", (c) =>
+      drill(c, (b) => {
+        const v = b.variant ?? "both";
+        if (v !== "amount" && v !== "recipient" && v !== "both") throw new RelayerError(400, "BAD_VARIANT", "variant must be amount, recipient or both");
+        return lab.drill1(v as Drill1Variant);
+      }),
+    );
+    app.post("/lab/drill2", (c) =>
+      drill(c, (b) => {
+        if (b.step !== "transfer" && b.step !== "add-payee") throw new RelayerError(400, "BAD_STEP", "step must be transfer or add-payee");
+        return lab.drill2(b.step as Drill2Step);
+      }),
+    );
+    app.post("/lab/drill3", (c) => drill(c, () => lab.drill3()));
+    app.post("/lab/replay", (c) => drill(c, () => lab.replay()));
+    app.post("/lab/expired", (c) => drill(c, () => lab.expired()));
+    app.post("/lab/timelock", (c) => drill(c, () => lab.timelockAdd()));
+    app.post("/lab/timelock/cancel", (c) => drill(c, (b) => lab.timelockCancel(b.payee)));
+  }
 
   app.onError((err, c) => {
     if (err instanceof RelayerError) {

@@ -1,9 +1,9 @@
 /**
  * The relayer's (or the bait's) testnet account.
  *
- *   pnpm --filter @seesign/relayer account init      [--as BAIT]   new key + QRC1 code into ../.env (never printed)
- *   pnpm --filter @seesign/relayer account status    [--as BAIT]   addresses, balance, key, window
- *   pnpm --filter @seesign/relayer account register  [--as BAIT]   register the ML-DSA-87 key with a proof of possession
+ *   pnpm --filter @seesign/relayer account init      [--as DEMO|BAIT]   new key + QRC1 code into ../.env (never printed)
+ *   pnpm --filter @seesign/relayer account status    [--as DEMO|BAIT]   addresses, balance, key, window
+ *   pnpm --filter @seesign/relayer account register  [--as DEMO|BAIT]   register the ML-DSA-87 key with a proof of possession
  */
 import { appendFileSync, chmodSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -19,12 +19,12 @@ import {
 } from "@qorechain/sdk";
 import { DIANA } from "@seesign/kit";
 import { generatePrivateKey } from "viem/accounts";
-import { accountFromEnv, hasAccount, type AccountName } from "../src/keys.ts";
+import { ACCOUNT_NAMES, accountFromEnv, hasAccount, type AccountName } from "../src/keys.ts";
 
 const ENV = join(dirname(fileURLToPath(import.meta.url)), "..", "..", ".env");
 const i = process.argv.indexOf("--as");
 const name = (i > 0 ? process.argv[i + 1] : "RELAYER") as AccountName;
-if (name !== "RELAYER" && name !== "BAIT") throw new Error("--as must be RELAYER or BAIT");
+if (!ACCOUNT_NAMES.includes(name)) throw new Error(`--as must be one of ${ACCOUNT_NAMES.join(", ")}`);
 
 async function init() {
   const env = readFileSync(ENV, "utf8");
@@ -85,5 +85,5 @@ async function register() {
 
 const commands: Record<string, () => Promise<void>> = { init, status, register };
 const run = commands[process.argv[2] ?? "status"];
-if (!run) throw new Error("use: init | status | register [--as BAIT]");
+if (!run) throw new Error("use: init | status | register [--as DEMO|BAIT]");
 await run();

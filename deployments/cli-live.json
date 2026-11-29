@@ -1,0 +1,78 @@
+{
+  "at": "2026-11-29T03:28:00Z",
+  "until": "2026-11-29T03:31:00Z",
+  "signer": {
+    "evm": "0x7B4Be2cD435815335A29598c420A695203fd045c",
+    "qor": "qor10d979n2rtq2nxk3ftxxyyznf2gpl6pzuzkmrnm",
+    "note": "account B, key from environment variables"
+  },
+  "wallet": "0xC958A93fbe841bA1Dbc9927BCB6370E2CF55f571",
+  "window": "9071832B2C32B83C8C5FD7D63CFA1A8D93887DFEC70D81B733DB11C84DD5C5B4",
+  "passed": "12/12",
+  "rows": [
+    {
+      "step": "verify the real QoreX 0.4.5 signature against the owner's key on chain",
+      "expect": "VALID",
+      "observed": "VALID"
+    },
+    {
+      "step": "key show (account B)",
+      "expect": "registered, possession proven",
+      "observed": "as expected"
+    },
+    {
+      "step": "wallet (account B's wallet)",
+      "expect": "read",
+      "observed": "read"
+    },
+    {
+      "step": "submit transfer 0.01 QOR --to @alice",
+      "expect": "success",
+      "observed": "success",
+      "tx": "0xdede203fec4ebca704ee4071bf9bbe6b365798bde051592dc2777456107a5ad2"
+    },
+    {
+      "step": "drill 1: --tamper-amount 0.5 --drill",
+      "expect": "reverted BadPqcSignature",
+      "observed": "reverted BadPqcSignature",
+      "tx": "0x2aac7002858225804cd12909931d7b89261ead88fb6093cdd80546fb90fb3cf4"
+    },
+    {
+      "step": "finalize @carol",
+      "expect": "success",
+      "observed": "success",
+      "tx": "0x1bad50719fcbde5a69370a35b363ae52b50f46a64cd63d0457830d2e6451728e"
+    },
+    {
+      "step": "drill 1: --tamper-to @carol, no --drill",
+      "expect": "refused before sending",
+      "observed": "refused before sending (BadPqcSignature)"
+    },
+    {
+      "step": "replay of nonce 7 (--nonce 7 --drill)",
+      "expect": "reverted BadNonce",
+      "observed": "reverted BadNonce",
+      "tx": "0x0fa213e9ea028ff5e47daae6a7463432a3f19dc8c13bc7f1335fbbb4078fa99c"
+    },
+    {
+      "step": "prepare, sign, verify against account B",
+      "expect": "VALID",
+      "observed": "VALID"
+    },
+    {
+      "step": "the same signature against the owner's account",
+      "expect": "INVALID",
+      "observed": "INVALID"
+    },
+    {
+      "step": "create-wallet --owner (the owner's QoreX account)",
+      "expect": "the existing demo wallet",
+      "observed": "0xDc1143d8DaE88e5F531fcFb5cE0CBE642DdBFd51, not created again"
+    },
+    {
+      "step": "wallet afterwards",
+      "expect": "QOR down by exactly 0.01, nonce 7 to 8",
+      "observed": "as expected"
+    }
+  ]
+}

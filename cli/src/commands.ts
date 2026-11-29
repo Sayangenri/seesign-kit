@@ -193,7 +193,7 @@ async function tamperFor(client: ChainClient, wallet: Address, p: Prepared, f: F
 }
 
 interface RelayResult {
-  status: "success" | "reverted";
+  status: "success" | "reverted" | "pending";
   hash: Hex;
   explorer: string;
   gasUsed: string;
@@ -241,6 +241,12 @@ async function relay(io: Io, body: { wallet: Address; data: Hex; drill: boolean 
   if (r.http === 200) {
     const res = r.json as unknown as RelayResult;
     if (!f.json) io.out(res.hash);
+    if (res.status === "pending") {
+      io.err(`sent     ${res.function}: broadcast, not mined yet`);
+      io.err(`tx       ${res.explorer}`);
+      io.err("The outcome is not known yet: check the transaction on the explorer.");
+      return expected ? 1 : 0;
+    }
     if (res.status === "success") {
       io.err(`sent     ${res.function}: success on chain (block ${res.block}, gas ${n(BigInt(res.gasUsed))})`);
       io.err(`tx       ${res.explorer}`);

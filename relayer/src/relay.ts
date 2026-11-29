@@ -52,7 +52,8 @@ export type ChainLike = Pick<
 >;
 
 export interface RelayResult {
-  status: "success" | "reverted";
+  /** "pending": sent, but not mined within the relayer's wait; poll the receipt by hash. */
+  status: "success" | "reverted" | "pending";
   hash: Hex;
   explorer: string;
   gasUsed: string;
@@ -149,6 +150,7 @@ export class Relayer {
       await this.guardBalance();
       await this.chain.ensureWindow(await this.chain.windowCost(gas));
       const sent = await this.chain.send({ to: this.cfg.factory, data, gas });
+      if (sent.status === "pending") throw new RelayerError(504, "CREATE_PENDING", `wallet creation sent but not mined yet: ${sent.hash}; ask again shortly`);
       if (sent.status !== "success") throw new RelayerError(502, "CREATE_FAILED", `wallet creation reverted: ${sent.hash}`);
       const after = await this.wallets(o);
       return { wallet: after[after.length - 1]!, created: true, hash: sent.hash, explorer: txUrl(sent.hash) };

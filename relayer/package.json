@@ -13,7 +13,8 @@
     "account": "tsx --env-file=../.env scripts/account.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "live-test": "tsx --env-file=../.env scripts/live-test.ts"
+    "live-test": "tsx --env-file=../.env scripts/live-test.ts",
+    "lab-setup": "tsx --env-file=../.env scripts/lab-setup.ts"
   },
   "dependencies": {
     "@cosmjs/stargate": "^0.39.0",

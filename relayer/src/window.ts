@@ -23,13 +23,13 @@ export type WindowDecision =
 
 /**
  * `need` is what the next transaction will take from the window, in uqor
- * (gas limit × fee cap). The window must be scoped to exactly the factory.
+ * (gas limit × fee cap). The window must be scoped to exactly `target` (the
+ * factory for the relayer; the bait's own wallet for the Attack Lab bait).
  */
-export function decideWindow(w: WindowState, cfg: RelayerConfig, height: bigint, need: bigint): WindowDecision {
-  const scopedToFactory =
-    w.allowedTargets.length === 1 && getAddress(w.allowedTargets[0] as Address) === getAddress(cfg.factory);
+export function decideWindow(w: WindowState, cfg: RelayerConfig, height: bigint, need: bigint, target: Address = cfg.factory): WindowDecision {
+  const scoped = w.allowedTargets.length === 1 && getAddress(w.allowedTargets[0] as Address) === getAddress(target);
   if (!w.found || !w.live) return { kind: "renew", reason: "no live window" };
-  if (!scopedToFactory) return { kind: "renew", reason: "window is not scoped to the factory alone" };
+  if (!scoped) return { kind: "renew", reason: `window is not scoped to ${target} alone` };
 
   const enough = w.remainingTxs >= 1n && w.remainingValue >= need && w.remainingBlocks >= 5n;
   const low =

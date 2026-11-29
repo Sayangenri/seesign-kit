@@ -1,0 +1,18 @@
+{
+  "network": "qorechain-diana",
+  "createdAt": "2026-11-29T04:02:46.190Z",
+  "demo": {
+    "owner": "0xc5913E9b6BF78C973eeE7A528cE74A7e3b1B8815",
+    "wallet": "0x78edD4328e1231db7ae37eDE2619aE6323A7a56C",
+    "alice": "0xc5913E9b6BF78C973eeE7A528cE74A7e3b1B8815",
+    "bob": "0x62829a7f9fC974B6eC15847198e6BA0Ea99a7cA9"
+  },
+  "bait": {
+    "owner": "0x6e7f92d2498785F903a80d5ec908B99044E53F94",
+    "wallet": "0xc7637C29ef3df2400Ee2B70A9567B21232f92EdC"
+  },
+  "attacker": "0x62829a7f9fC974B6eC15847198e6BA0Ea99a7cA9",
+  "token": "0x97143B771D34ddb9130b807b135Ae675A5a963CA",
+  "amount": "5000000",
+  "tampered": "500000000"
+}
