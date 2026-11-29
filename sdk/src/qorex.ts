@@ -56,7 +56,7 @@ export class QorexError extends Error {
 }
 
 export const CLI_HINT =
-  'sign from a terminal with the SeeSign CLI instead: npx seesign sign "<sentence>" (testnet keys only, never a real recovery phrase)';
+  'sign from a terminal with the SeeSign CLI instead: pnpm seesign sign "<sentence>" in the SeeSign Kit repository (testnet keys only, never a real recovery phrase)';
 
 /** The QoreX native provider on this page, if there is one. */
 export function findQorex(): QorexNative | undefined {

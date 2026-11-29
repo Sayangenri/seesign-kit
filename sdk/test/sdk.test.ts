@@ -186,11 +186,11 @@ describe("signWithQoreX", () => {
 
   it("points to the CLI signer when signArbitrary is not available", async () => {
     const { provider } = fakeQorex({ capabilities: ["signAndBroadcast"] });
-    await fails(signWithQoreX({ env, intent }, { provider }), "SIGN_ARBITRARY_UNAVAILABLE", /npx seesign sign/);
+    await fails(signWithQoreX({ env, intent }, { provider }), "SIGN_ARBITRARY_UNAVAILABLE", /pnpm seesign sign/);
   });
 
   it("says QoreX is missing when there is no provider", async () => {
-    await fails(signWithQoreX({ env, intent }), "QOREX_NOT_FOUND", /npx seesign sign/);
+    await fails(signWithQoreX({ env, intent }), "QOREX_NOT_FOUND", /pnpm seesign sign/);
   });
 
   it("refuses an account other than the wallet's owner", async () => {

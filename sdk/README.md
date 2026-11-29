@@ -32,7 +32,8 @@ const data = p.relayCall(signed.signature);
 
 If QoreX cannot sign messages (`signArbitrary` missing), `signWithQoreX` throws
 a `QorexError` with code `SIGN_ARBITRARY_UNAVAILABLE` that points to the CLI
-signer (`npx seesign sign "<sentence>"`). It never asks for a recovery phrase.
+signer ([`cli/`](../cli/): `pnpm seesign sign "<sentence>"` in this
+repository). It never asks for a recovery phrase.
 
 ## API
 
