@@ -6,13 +6,10 @@
 import {
   DIANA,
   NATIVE_TOKEN,
-  QorexError,
   encodeFinalizeAdd,
   evmToQor,
-  findQorex,
   formatAmount,
   isLookalike,
-  qorToEvm,
   readKeyStatus,
   readToken,
   seeSignFactoryAbi,
@@ -26,95 +23,78 @@ import { erc20Abi, getAddress, isAddress, parseUnits, type Address } from "viem"
 import { ApiError, api, relayOutcome } from "../api.ts";
 import { addressLink, client, settle, short } from "../chain.ts";
 import { Copy } from "../components/Copy.tsx";
-import { SignScreen, errorText } from "../components/SignScreen.tsx";
+import { Icon } from "../components/Icon.tsx";
+import { SignScreen } from "../components/SignScreen.tsx";
 import { TxLine, type Step } from "../components/TxLine.tsx";
-
-type Owner = { evm: Address; qor: string; via: "qorex" | "lookup" };
+import { Avatar, Badge, Empty, Meter, Ring, TokenIcon } from "../components/ui.tsx";
+import { errorText } from "../errors.ts";
+import { useSession, type Owner } from "../state.tsx";
 
 const read = <T,>(wallet: Address, functionName: string, args: unknown[] = []) =>
   client.readContract({ address: wallet, abi: seeSignWalletAbi, functionName, args } as never) as Promise<T>;
 
 export function WalletPage() {
-  const [owner, setOwner] = useState<Owner | null>(null);
-  const [wallet, setWallet] = useState<Address | null>(null);
-  const [error, setError] = useState<string>();
-  const [lookup, setLookup] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  async function connect() {
-    setError(undefined);
-    const q = findQorex();
-    if (!q) return setError("QoreX was not found on this page. Install the QoreX extension (or enable it for this site), then reload.");
-    setBusy(true);
-    try {
-      try {
-        await q.enable(DIANA.chainId);
-      } catch (err) {
-        throw new QorexError("WRONG_NETWORK", `QoreX did not open the testnet (qorechain-diana). Switch QoreX to Testnet and try again. (${errorText(err)})`);
-      }
-      const key = await q.getKey(DIANA.chainId);
-      setOwner({ evm: qorToEvm(key.bech32Address), qor: key.bech32Address, via: "qorex" });
-      setWallet(null);
-    } catch (err) {
-      setError(errorText(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function find() {
-    setError(undefined);
-    const t = lookup.trim();
-    try {
-      const evm = t.toLowerCase().startsWith("qor1") ? qorToEvm(t.toLowerCase()) : isAddress(t) ? getAddress(t) : null;
-      if (!evm) return setError("Enter a 0x or qor1 address.");
-      const isWallet = await client.readContract({ address: DIANA.contracts.factory, abi: seeSignFactoryAbi, functionName: "isWallet", args: [evm] });
-      if (isWallet) {
-        const o = await read<Address>(evm, "owner");
-        setOwner({ evm: o, qor: evmToQor(o), via: "lookup" });
-        setWallet(evm);
-      } else {
-        setOwner({ evm, qor: evmToQor(evm), via: "lookup" });
-        setWallet(null);
-      }
-    } catch (err) {
-      setError(errorText(err));
-    }
-  }
-
+  const s = useSession();
   return (
-    <div className="page">
-      <h1>Wallet</h1>
-      {!owner && (
-        <section className="panel">
-          <p>Connect QoreX on Testnet to use your own SeeSign wallet, or look up any wallet (you can then sign with the SeeSign CLI).</p>
-          <div className="actions">
-            <button type="button" className="primary" onClick={connect} disabled={busy}>
-              {busy ? "Connecting…" : "Connect QoreX"}
-            </button>
-          </div>
-          <form
-            className="row"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void find();
-            }}
-          >
-            <label htmlFor="lookup" className="sr-only">
-              Owner or wallet address
-            </label>
-            <input id="lookup" value={lookup} onChange={(e) => setLookup(e.target.value)} placeholder="Owner or wallet address (0x… or qor1…)" spellCheck={false} />
-            <button type="submit">Look up</button>
-          </form>
-        </section>
+    <div>
+      <div className="page-head">
+        <div>
+          <span className="eyebrow">
+            <Icon name="wallet" size={14} /> Wallet
+          </span>
+          <h1>Your SeeSign wallet</h1>
+        </div>
+      </div>
+      {s.error && (
+        <div className="alert error">
+          <Icon name="alert" />
+          <div>{s.error}</div>
+        </div>
       )}
-      {error && <div className="alert error">{error}</div>}
-      {owner && <OwnerPanel owner={owner} wallet={wallet} onWallet={setWallet} onReset={() => (setOwner(null), setWallet(null))} />}
+      {s.owner ? <OwnerView owner={s.owner} /> : <ConnectCard />}
     </div>
   );
 }
 
-function OwnerPanel({ owner, wallet, onWallet, onReset }: { owner: Owner; wallet: Address | null; onWallet: (w: Address) => void; onReset: () => void }) {
+function ConnectCard() {
+  const s = useSession();
+  const [lookup, setLookup] = useState("");
+  return (
+    <section className="card connect-card">
+      <span className="icon-tile">
+        <Icon name="wallet" size={26} />
+      </span>
+      <h2>Open your wallet</h2>
+      <p className="muted">Connect QoreX on Testnet to use your own SeeSign wallet. Your post-quantum key never leaves QoreX.</p>
+      <div className="actions" style={{ justifyContent: "center" }}>
+        <button type="button" className="primary big block" onClick={() => void s.connect()} disabled={s.busy}>
+          <Icon name="wallet" />
+          {s.busy ? "Connecting…" : "Connect QoreX"}
+        </button>
+      </div>
+      <div className="or">or view any wallet</div>
+      <form
+        className="row"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void s.lookup(lookup);
+        }}
+      >
+        <label htmlFor="lookup" className="sr-only">
+          Owner or wallet address
+        </label>
+        <input id="lookup" style={{ flex: 1 }} value={lookup} onChange={(e) => setLookup(e.target.value)} placeholder="0x… or qor1… address" spellCheck={false} />
+        <button type="submit">Look up</button>
+      </form>
+      <p className="tiny" style={{ marginTop: "0.9rem" }}>
+        A looked-up wallet can still be used: you sign in a terminal with the SeeSign CLI and paste the signature.
+      </p>
+    </section>
+  );
+}
+
+function OwnerView({ owner }: { owner: Owner }) {
+  const s = useSession();
   const [key, setKey] = useState<KeyStatus | null>(null);
   const [wallets, setWallets] = useState<Address[] | null>(null);
   const [create, setCreate] = useState<Step>({ status: "idle" });
@@ -127,7 +107,7 @@ function OwnerPanel({ owner, wallet, onWallet, onReset }: { owner: Owner; wallet
       .then((w) => {
         if (!live) return;
         setWallets([...w]);
-        if (!wallet && w.length) onWallet(w[w.length - 1]!);
+        if (!s.wallet && w.length) s.setWallet(w[w.length - 1]!);
       })
       .catch(() => live && setWallets([]));
     return () => {
@@ -140,7 +120,7 @@ function OwnerPanel({ owner, wallet, onWallet, onReset }: { owner: Owner; wallet
     try {
       const r = await api.createWallet(owner.evm);
       setCreate({ status: "ok", hash: r.hash, note: r.created ? "wallet created" : "you already had this wallet" });
-      onWallet(r.wallet);
+      s.setWallet(r.wallet);
     } catch (err) {
       setCreate({ status: "failed", message: err instanceof ApiError ? err.message : errorText(err) });
     }
@@ -148,45 +128,55 @@ function OwnerPanel({ owner, wallet, onWallet, onReset }: { owner: Owner; wallet
 
   return (
     <>
-      <section className="panel">
-        <div className="kv">
-          <span>Owner</span>
-          <span>
-            <code>{owner.evm}</code> <Copy text={owner.evm} />
-            <br />
-            <code className="muted">{owner.qor}</code>
-          </span>
-          <span>ML-DSA-87 key</span>
-          <span>
-            {key === null
-              ? "reading…"
-              : key.ready
-                ? "registered, possession proven"
-                : "not ready: send any transaction from QoreX on Testnet first, so QoreX registers your post-quantum key"}
-          </span>
-          <span>Signing</span>
-          <span>{owner.via === "qorex" ? "QoreX (or a terminal)" : "a terminal with the SeeSign CLI (this account is not connected)"}</span>
+      <section className="card account-bar">
+        <Avatar address={owner.evm} size={46} />
+        <div className="who">
+          <code>{owner.evm}</code>
+          <code className="faint">{owner.qor}</code>
         </div>
-        <div className="actions">
-          <button type="button" className="small ghost" onClick={onReset}>
-            Use another account
+        <Copy text={owner.evm} />
+        <div className="row" style={{ marginLeft: "auto", alignItems: "center" }}>
+          {key === null ? (
+            <Badge>reading key…</Badge>
+          ) : key.ready ? (
+            <Badge tone="pq" icon="atom">
+              ML-DSA-87 key registered
+            </Badge>
+          ) : (
+            <Badge tone="warn" icon="alert">
+              no post-quantum key yet
+            </Badge>
+          )}
+          <Badge tone={owner.via === "qorex" ? "ok" : "neutral"} icon={owner.via === "qorex" ? "check" : "terminal"}>
+            {owner.via === "qorex" ? "QoreX connected" : "viewing: sign in a terminal"}
+          </Badge>
+          <button type="button" className="small ghost" onClick={s.disconnect}>
+            Disconnect
           </button>
         </div>
       </section>
+      {key && !key.ready && (
+        <div className="alert warn">
+          <Icon name="alert" />
+          <div>This account has no registered, possession-proven ML-DSA-87 key. Send any transaction from QoreX on Testnet first, so QoreX registers it.</div>
+        </div>
+      )}
 
-      {wallets !== null && wallets.length === 0 && !wallet && (
-        <section className="panel">
-          <h2>No SeeSign wallet yet</h2>
-          <p>The relayer creates one for you through the factory and pays the gas. Your wallet will accept only your ML-DSA-87 signatures.</p>
-          <div className="actions">
-            <button type="button" className="primary" onClick={createWallet} disabled={!key?.ready || create.status === "running"}>
+      {wallets !== null && wallets.length === 0 && !s.wallet && (
+        <section className="card" style={{ marginTop: "1rem" }}>
+          <Empty icon="plus" title="No SeeSign wallet yet">
+            The relayer creates one for you through the factory and pays the gas. It will accept only your ML-DSA-87 signatures.
+          </Empty>
+          <div className="actions" style={{ justifyContent: "center" }}>
+            <button type="button" className="primary big" onClick={createWallet} disabled={!key?.ready || create.status === "running"}>
+              <Icon name="plus" />
               Create my SeeSign wallet
             </button>
           </div>
           <ul className="steps">{create.status !== "idle" && <TxLine label="Create the wallet" step={create} />}</ul>
         </section>
       )}
-      {wallet && <WalletView wallet={wallet} owner={owner} />}
+      {s.wallet && <Dashboard wallet={s.wallet} owner={owner} />}
     </>
   );
 }
@@ -249,11 +239,19 @@ function useNow() {
   return now;
 }
 
-function WalletView({ wallet, owner }: { wallet: Address; owner: Owner }) {
+function parseAmount(text: string, decimals: number): bigint {
+  const t = text.trim();
+  if (!/^\d+(\.\d+)?$/.test(t)) throw new Error("Enter an amount like 5 or 0.25 (no separators).");
+  if ((t.split(".")[1] ?? "").length > decimals) throw new Error(`At most ${decimals} decimals.`);
+  return parseUnits(t, decimals);
+}
+
+function Dashboard({ wallet, owner }: { wallet: Address; owner: Owner }) {
   const [data, setData] = useState<WalletData | null>(null);
   const [err, setErr] = useState<string>();
   const [signing, setSigning] = useState<{ draft: Draft; title: string } | null>(null);
   const [finalize, setFinalize] = useState<Record<string, Step>>({});
+  const [sendTo, setSendTo] = useState<Address | "">("");
   const now = useNow();
 
   const refresh = useCallback(() => {
@@ -280,195 +278,276 @@ function WalletView({ wallet, owner }: { wallet: Address; owner: Owner }) {
   }
 
   const book = data ? [...data.payees.map((p) => p.address), ...data.pending.map((p) => p.address)] : [];
+  const sign = (draft: Draft, title: string) => setSigning({ draft, title });
+  const qor = data?.tokens.find((t) => t.token.address === NATIVE_TOKEN);
 
   return (
     <>
-      <section className="panel">
-        <h2>Your SeeSign wallet</h2>
-        <div className="kv">
-          <span>Address</span>
-          <span>
-            <code>{wallet}</code> <Copy text={wallet} />{" "}
-            <a href={addressLink(wallet)} target="_blank" rel="noreferrer">
-              explorer ↗
-            </a>
-          </span>
-          {data && (
-            <>
-              <span>Nonce</span>
-              <span>{data.nonce.toString()}</span>
-              <span>Paused</span>
-              <span>{data.paused ? "yes: transfers and new payees are frozen" : "no"}</span>
-              <span>Payee timelock</span>
-              <span>{data.timelock.toString()} seconds</span>
-            </>
-          )}
+      {err && (
+        <div className="alert error">
+          <Icon name="alert" />
+          <div>{err}</div>
         </div>
-        {err && <div className="alert error">{err}</div>}
-      </section>
-
-      <section className="panel">
-        <h2>Deposit</h2>
-        <p>
-          <strong>QOR:</strong> a normal QoreX send to <code>{evmToQor(wallet)}</code> <Copy text={evmToQor(wallet)} /> works. The balances below refresh every 10 seconds.
-        </p>
-        <p>
-          <strong>Fest tokens (fUSD, fETH, fBTC):</strong> the faucet pays them as bank coins (denoms like <code>erc20:0x…</code>), but this wallet is a contract
-          that can only use their ERC-20 form, and it cannot convert coins itself. So do not send fest tokens here with a normal send, and do not paste this
-          wallet's address into the faucet: they would arrive in a form the wallet cannot use. Convert them into the wallet with <code>MsgConvertCoin</code>{" "}
-          (receiver: the 0x address above), or send ERC-20 tokens to the 0x address.
-        </p>
-      </section>
-
-      {data && (
-        <section className="panel">
-          <h2>Balances and daily limits</h2>
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Token</th>
-                <th>Balance</th>
-                <th>Daily limit</th>
-                <th>Left today</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {data.tokens.map((r) => (
-                <tr key={r.token.address}>
-                  <td>
-                    <strong>{r.token.symbol}</strong>
-                  </td>
-                  <td>{formatAmount(r.balance, r.token.decimals)}</td>
-                  <td>{formatAmount(r.limit, r.token.decimals)}</td>
-                  <td>{formatAmount(r.left, r.token.decimals)}</td>
-                  <td>
-                    <LimitButton row={r} onSign={(draft, title) => setSigning({ draft, title })} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="muted small-text">A daily limit of 0 means nothing can be sent in that token. Raising a limit needs your ML-DSA-87 signature.</p>
-        </section>
       )}
-
-      {data && (
-        <section className="panel">
-          <h2>Payee Book</h2>
-          {data.payees.length === 0 && <p className="muted">No payees yet. Money can only go to payees in this book.</p>}
-          <ul className="book">
-            {data.payees.map((p) => (
-              <li key={p.address}>
-                <strong>@{p.label}</strong>
-                <code className="addr">{p.address}</code>
-                <span className="row-actions">
-                  <SendButton payee={p} tokens={data.tokens} onSign={(draft, title) => setSigning({ draft, title })} />
-                  <button type="button" className="small ghost" onClick={() => setSigning({ draft: { action: "REMOVE_PAYEE", payee: p.address }, title: `Remove @${p.label}` })}>
-                    Remove
-                  </button>
+      <div className="dash">
+        <div>
+          <section className="card">
+            <div className="card-head">
+              <span className="icon-tile">
+                <Icon name="layers" />
+              </span>
+              <div>
+                <h2>Balances and daily limits</h2>
+                <span className="faint small-text">refreshes every 10 seconds</span>
+              </div>
+              {data?.paused && (
+                <span className="spacer">
+                  <Badge tone="warn" icon="lock">
+                    paused
+                  </Badge>
                 </span>
-              </li>
-            ))}
-          </ul>
-          {data.pending.length > 0 && <h3>Pending (timelock)</h3>}
-          <ul className="book">
-            {data.pending.map((p) => {
-              const left = Number(p.readyAt) - now;
-              return (
-                <li key={p.address}>
-                  <strong>@{p.label}</strong>
-                  <code className="addr">{p.address}</code>
-                  <span className="row-actions">
-                    {left > 0 ? (
-                      <span className="countdown">usable in {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</span>
-                    ) : (
-                      <button type="button" className="small primary" onClick={() => doFinalize(p.address)} disabled={finalize[p.address]?.status === "running"}>
-                        Finalize
-                      </button>
-                    )}
-                    <button type="button" className="small ghost" onClick={() => setSigning({ draft: { action: "CANCEL_ADD", payee: p.address }, title: `Cancel @${p.label}` })}>
-                      Cancel
+              )}
+            </div>
+            {!data ? (
+              <div className="skeleton" style={{ height: 160 }} />
+            ) : (
+              <>
+                <div className="total">
+                  {qor ? formatAmount(qor.balance, 18) : "0.00"} <span className="faint" style={{ fontSize: "1.1rem" }}>QOR</span>
+                </div>
+                <div className="assets">
+                  {data.tokens.map((r) => (
+                    <div key={r.token.address} className="asset">
+                      <TokenIcon symbol={r.token.symbol} />
+                      <div className="name">
+                        <strong>{r.token.symbol}</strong>
+                        <span className="limit-line">
+                          {r.limit === 0n ? (
+                            <span className="faint">no daily limit set: nothing can be sent</span>
+                          ) : (
+                            <>
+                              <Meter value={r.spent} max={r.limit} tone={r.left === 0n ? "warn" : "ok"} />
+                              {formatAmount(r.left, r.token.decimals)} of {formatAmount(r.limit, r.token.decimals)} left today
+                            </>
+                          )}
+                        </span>
+                      </div>
+                      <div>
+                        <div className="amount">{formatAmount(r.balance, r.token.decimals)}</div>
+                        <LimitButton row={r} onSign={sign} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </section>
+
+          <section className="card">
+            <div className="card-head">
+              <span className="icon-tile">
+                <Icon name="users" />
+              </span>
+              <div>
+                <h2>Payee Book</h2>
+                <span className="faint small-text">money can only go to these addresses</span>
+              </div>
+            </div>
+            {data && data.payees.length === 0 && data.pending.length === 0 && (
+              <Empty icon="users" title="No payees yet">
+                Add one below. It becomes usable after the {data.timelock.toString()}-second timelock.
+              </Empty>
+            )}
+            <div className="contacts">
+              {data?.payees.map((p) => (
+                <div key={p.address} className="contact">
+                  <Avatar address={p.address} />
+                  <div className="who">
+                    <strong>@{p.label}</strong>
+                    <code>{p.address}</code>
+                  </div>
+                  <div className="row-actions">
+                    <button type="button" className="small primary" onClick={() => setSendTo(p.address)}>
+                      <Icon name="send" size={14} /> Send
                     </button>
-                  </span>
-                  {finalize[p.address] && (
-                    <ul className="steps">
-                      <TxLine label={`Finalize @${p.label}`} step={finalize[p.address]!} />
-                    </ul>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-          <AddPayee book={book} onSign={(draft, title) => setSigning({ draft, title })} />
-        </section>
-      )}
+                    <button type="button" className="small ghost" onClick={() => sign({ action: "REMOVE_PAYEE", payee: p.address }, `Remove @${p.label}`)}>
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              ))}
+              {data?.pending.map((p) => {
+                const left = Number(p.readyAt) - now;
+                return (
+                  <div key={p.address} className="contact pending">
+                    <Avatar address={p.address} />
+                    <div className="who">
+                      <strong>
+                        @{p.label} <Badge tone="warn">pending</Badge>
+                      </strong>
+                      <code>{p.address}</code>
+                      {finalize[p.address] && (
+                        <ul className="steps">
+                          <TxLine label={`Finalize @${p.label}`} step={finalize[p.address]!} />
+                        </ul>
+                      )}
+                    </div>
+                    <div className="row-actions">
+                      {left > 0 ? (
+                        <span className="countdown">
+                          <Ring left={left} total={Number(data.timelock)} size={28} />
+                          {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
+                        </span>
+                      ) : (
+                        <button type="button" className="small primary" onClick={() => doFinalize(p.address)} disabled={finalize[p.address]?.status === "running"}>
+                          Finalize
+                        </button>
+                      )}
+                      <button type="button" className="small ghost" onClick={() => sign({ action: "CANCEL_ADD", payee: p.address }, `Cancel @${p.label}`)}>
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <AddPayee book={book} onSign={sign} />
+          </section>
+        </div>
+
+        <div>
+          {data && <SendCard data={data} to={sendTo} setTo={setSendTo} onSign={sign} />}
+
+          <section className="card">
+            <div className="card-head">
+              <span className="icon-tile info">
+                <Icon name="plus" />
+              </span>
+              <h2>Deposit</h2>
+            </div>
+            <p className="small-text muted">
+              <strong style={{ color: "var(--text)" }}>QOR:</strong> a normal QoreX send to this address works.
+            </p>
+            <div className="copy-line">
+              <code>{evmToQor(wallet)}</code>
+              <Copy text={evmToQor(wallet)} />
+            </div>
+            <div className="alert warn" style={{ marginTop: "0.8rem" }}>
+              <Icon name="alert" />
+              <div className="small-text">
+                <strong>Fest tokens (fUSD, fETH, fBTC):</strong> the faucet pays them as bank coins (<code>erc20:0x…</code>). This wallet is a contract that can only use their
+                ERC-20 form and cannot convert coins itself, so do not send fest tokens here with a normal send, and do not paste this wallet into the faucet.
+                Convert them into it with <code>MsgConvertCoin</code> (receiver: the 0x address below), or send ERC-20 tokens.
+              </div>
+            </div>
+          </section>
+
+          <section className="card">
+            <div className="card-head">
+              <span className="icon-tile pq">
+                <Icon name="shield" />
+              </span>
+              <h2>Wallet details</h2>
+            </div>
+            <div className="kv">
+              <span>Address</span>
+              <span>
+                <code>{short(wallet)}</code> <Copy text={wallet} />{" "}
+                <a href={addressLink(wallet)} target="_blank" rel="noreferrer">
+                  explorer <Icon name="external" size={12} />
+                </a>
+              </span>
+              <span>Owner</span>
+              <span>
+                <code>{short(owner.evm)}</code>
+              </span>
+              {data && (
+                <>
+                  <span>Nonce</span>
+                  <span>{data.nonce.toString()} signed actions so far</span>
+                  <span>Paused</span>
+                  <span>{data.paused ? "yes: transfers and new payees are frozen" : "no"}</span>
+                  <span>Payee timelock</span>
+                  <span>{data.timelock.toString()} seconds</span>
+                </>
+              )}
+            </div>
+          </section>
+        </div>
+      </div>
 
       {signing && (
-        <SignScreen
-          wallet={wallet}
-          owner={owner.evm}
-          draft={signing.draft}
-          book={book}
-          title={signing.title}
-          onClose={() => setSigning(null)}
-          onDone={refresh}
-        />
+        <SignScreen wallet={wallet} owner={owner.evm} draft={signing.draft} book={book} title={signing.title} onClose={() => setSigning(null)} onDone={refresh} />
       )}
     </>
   );
 }
 
-function parseAmount(text: string, decimals: number): bigint {
-  const t = text.trim();
-  if (!/^\d+(\.\d+)?$/.test(t)) throw new Error("Enter an amount like 5 or 0.25 (no separators).");
-  if ((t.split(".")[1] ?? "").length > decimals) throw new Error(`At most ${decimals} decimals.`);
-  return parseUnits(t, decimals);
-}
-
-function SendButton({ payee, tokens, onSign }: { payee: { address: Address; label: string }; tokens: TokenRow[]; onSign: (d: Draft, title: string) => void }) {
-  const [open, setOpen] = useState(false);
-  const [token, setToken] = useState(tokens[0]?.token.address ?? NATIVE_TOKEN);
+function SendCard({ data, to, setTo, onSign }: { data: WalletData; to: Address | ""; setTo: (a: Address | "") => void; onSign: (d: Draft, title: string) => void }) {
+  const [token, setToken] = useState<string>(data.tokens[0]?.token.address ?? NATIVE_TOKEN);
   const [amount, setAmount] = useState("");
   const [err, setErr] = useState<string>();
-  if (!open)
-    return (
-      <button type="button" className="small primary" onClick={() => setOpen(true)}>
-        Send
-      </button>
-    );
-  const row = tokens.find((t) => t.token.address === token);
+  const row = data.tokens.find((t) => t.token.address === token);
+  const payee = data.payees.find((p) => p.address === to);
   return (
-    <form
-      className="inline-form"
-      onSubmit={(e) => {
-        e.preventDefault();
-        try {
-          const value = parseAmount(amount, row?.token.decimals ?? 18);
-          if (value === 0n) throw new Error("Enter an amount above 0.");
-          onSign({ action: "TRANSFER", token: token as Address, payee: payee.address, amount: value }, `Send to @${payee.label}`);
-          setOpen(false);
-        } catch (e2) {
-          setErr(errorText(e2));
-        }
-      }}
-    >
-      <input aria-label="Amount" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount" inputMode="decimal" />
-      <select aria-label="Token" value={token} onChange={(e) => setToken(e.target.value as Address)}>
-        {tokens.map((t) => (
-          <option key={t.token.address} value={t.token.address}>
-            {t.token.symbol}
-          </option>
-        ))}
-      </select>
-      <button type="submit" className="small primary">
-        Review
-      </button>
-      <button type="button" className="small ghost" onClick={() => setOpen(false)}>
-        Cancel
-      </button>
-      {err && <span className="error-text">{err}</span>}
-    </form>
+    <section className="card send-card">
+      <div className="card-head">
+        <span className="icon-tile">
+          <Icon name="send" />
+        </span>
+        <h2>Send</h2>
+        {row && (
+          <span className="spacer faint small-text">
+            balance {formatAmount(row.balance, row.token.decimals)} {row.token.symbol}
+          </span>
+        )}
+      </div>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          setErr(undefined);
+          try {
+            if (!payee) throw new Error("Choose a payee from your Payee Book.");
+            const value = parseAmount(amount, row?.token.decimals ?? 18);
+            if (value === 0n) throw new Error("Enter an amount above 0.");
+            onSign({ action: "TRANSFER", token: token as Address, payee: payee.address, amount: value }, `Send to @${payee.label}`);
+          } catch (e2) {
+            setErr(errorText(e2));
+          }
+        }}
+      >
+        <div className="field-group">
+          <span>Amount</span>
+          <div className="amount-row">
+            <input aria-label="Amount" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" inputMode="decimal" />
+            <select aria-label="Token" value={token} onChange={(e) => setToken(e.target.value)}>
+              {data.tokens.map((t) => (
+                <option key={t.token.address} value={t.token.address}>
+                  {t.token.symbol}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <div className="field-group">
+          <span>To</span>
+          <select className="payee" aria-label="Payee" value={to} onChange={(e) => setTo(e.target.value as Address | "")}>
+            <option value="">{data.payees.length ? "Choose a payee" : "No payees yet"}</option>
+            {data.payees.map((p) => (
+              <option key={p.address} value={p.address}>
+                @{p.label} · {short(p.address)}
+              </option>
+            ))}
+          </select>
+        </div>
+        {err && <div className="error-text small-text" style={{ marginTop: "0.5rem" }}>{err}</div>}
+        <div className="actions">
+          <button type="submit" className="primary big block" disabled={data.payees.length === 0}>
+            Review the sentence <Icon name="arrowRight" size={17} />
+          </button>
+        </div>
+      </form>
+    </section>
   );
 }
 
@@ -478,13 +557,14 @@ function LimitButton({ row, onSign }: { row: TokenRow; onSign: (d: Draft, title:
   const [err, setErr] = useState<string>();
   if (!open)
     return (
-      <button type="button" className="small ghost" onClick={() => setOpen(true)}>
-        Change
+      <button type="button" className="small ghost" onClick={() => setOpen(true)} style={{ marginTop: "0.25rem" }}>
+        Set limit
       </button>
     );
   return (
     <form
       className="inline-form"
+      style={{ marginTop: "0.35rem", justifyContent: "flex-end" }}
       onSubmit={(e) => {
         e.preventDefault();
         try {
@@ -495,11 +575,11 @@ function LimitButton({ row, onSign }: { row: TokenRow; onSign: (d: Draft, title:
         }
       }}
     >
-      <input aria-label={`New daily limit in ${row.token.symbol}`} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Per day" inputMode="decimal" />
+      <input aria-label={`New daily limit in ${row.token.symbol}`} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="per day" inputMode="decimal" />
       <button type="submit" className="small primary">
         Review
       </button>
-      {err && <span className="error-text">{err}</span>}
+      {err && <span className="error-text small-text">{err}</span>}
     </form>
   );
 }
@@ -511,7 +591,7 @@ function AddPayee({ book, onSign }: { book: Address[]; onSign: (d: Draft, title:
   const twin = isAddress(address.trim()) ? book.find((a) => isLookalike(a, getAddress(address.trim()))) : undefined;
   return (
     <form
-      className="add-payee"
+      style={{ marginTop: "1rem" }}
       onSubmit={(e) => {
         e.preventDefault();
         setErr(undefined);
@@ -521,15 +601,24 @@ function AddPayee({ book, onSign }: { book: Address[]; onSign: (d: Draft, title:
         onSign({ action: "ADD_PAYEE", payee: getAddress(address.trim()), label: l }, `Add payee @${l}`);
       }}
     >
-      <h3>Add a payee</h3>
+      <h3 style={{ marginBottom: "0.6rem" }}>Add a payee</h3>
       <div className="row">
-        <input aria-label="Label" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="label, like alice" spellCheck={false} />
-        <input aria-label="Address" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="0x address" spellCheck={false} />
-        <button type="submit">Review</button>
+        <input aria-label="Label" style={{ flex: "1 1 8rem" }} value={label} onChange={(e) => setLabel(e.target.value)} placeholder="label, like alice" spellCheck={false} />
+        <input aria-label="Address" style={{ flex: "3 1 16rem" }} value={address} onChange={(e) => setAddress(e.target.value)} placeholder="0x address" spellCheck={false} />
+        <button type="submit">
+          <Icon name="plus" size={16} /> Review
+        </button>
       </div>
-      {twin && <div className="alert error">This address looks like {short(twin)} in your book (same first 4 and last 4 characters). The wallet will refuse it.</div>}
-      {err && <div className="error-text">{err}</div>}
-      <p className="muted small-text">A new payee becomes usable only after the timelock, so a mistake or a trick can still be cancelled.</p>
+      {twin && (
+        <div className="alert error">
+          <Icon name="alert" />
+          <div>This address looks like {short(twin)} in your book (same first 4 and last 4 characters). The wallet will refuse it.</div>
+        </div>
+      )}
+      {err && <div className="error-text small-text" style={{ marginTop: "0.4rem" }}>{err}</div>}
+      <p className="tiny" style={{ marginTop: "0.5rem" }}>
+        A new payee becomes usable only after the timelock, so a mistake or a trick can still be cancelled.
+      </p>
     </form>
   );
 }

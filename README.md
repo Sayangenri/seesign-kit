@@ -73,5 +73,7 @@ outside libraries and tools, under their own licences:
 | [CosmJS](https://github.com/cosmos/cosmjs) (`@cosmjs/stargate`) | broadcasting native transactions | Apache-2.0 |
 | [Hono](https://github.com/honojs/hono) and `@hono/node-server` | the relayer's HTTP API | MIT |
 | [tsx](https://github.com/privatenumber/tsx), [TypeScript](https://github.com/microsoft/TypeScript), [Vitest](https://github.com/vitest-dev/vitest) | running, type-checking and testing the TypeScript | MIT / Apache-2.0 / MIT |
+| [React](https://github.com/facebook/react), [Vite](https://github.com/vitejs/vite), [esbuild](https://github.com/evanw/esbuild) | the web app, its build, and the Vercel function bundle | MIT |
+| [Inter](https://github.com/rsms/inter), [Space Grotesk](https://github.com/floriankarsten/space-grotesk), [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), via [Fontsource](https://github.com/fontsource/fontsource) | the web app's typefaces, self-hosted (no requests to font services) | OFL-1.1 |
 
 Licence: [MIT](LICENSE).

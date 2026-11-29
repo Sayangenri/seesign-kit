@@ -8,7 +8,6 @@
  */
 import {
   ML_DSA_87_SIGNATURE_BYTES,
-  QorexError,
   SentenceMismatchError,
   findQorex,
   isLookalike,
@@ -24,10 +23,15 @@ import { useEffect, useMemo, useState } from "react";
 import { bytesToHex, isHex, type Address, type Hex } from "viem";
 import { relayOutcome } from "../api.ts";
 import { client, settle } from "../chain.ts";
+import { errorText } from "../errors.ts";
 import { LANGS, explain, type Lang } from "../i18n.ts";
 import { Copy } from "./Copy.tsx";
+import { Icon } from "./Icon.tsx";
 import { SentenceView } from "./SentenceView.tsx";
 import { TxLine, type Step } from "./TxLine.tsx";
+import { Badge } from "./ui.tsx";
+
+export { errorText };
 
 type Stage =
   | { kind: "preparing" }
@@ -129,57 +133,96 @@ export function SignScreen(props: {
   }
 
   const why = p ? explain(p.env, p.intent, lang) : null;
+  const phase = stage.kind === "done" ? 3 : stage.kind === "working" ? 2 : 1;
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="sign-title">
       <div className="modal">
         <header className="modal-head">
-          <h2 id="sign-title">{props.title}</h2>
+          <div className="row" style={{ alignItems: "center" }}>
+            <span className="icon-tile">
+              <Icon name="fingerprint" />
+            </span>
+            <div>
+              <h2 id="sign-title">{props.title}</h2>
+              <span className="faint small-text">Read it. Then sign exactly this.</span>
+            </div>
+          </div>
           <button type="button" className="small ghost" onClick={props.onClose} aria-label="Close">
-            Close
+            <Icon name="x" size={16} />
           </button>
         </header>
+        <div className="progress-steps" aria-label="Progress">
+          {["Review", "Sign", "Sent"].map((name, i) => (
+            <span key={name} className={i + 1 === phase ? "on" : i + 1 < phase ? "done" : ""}>
+              {i + 1 < phase && <Icon name="check" size={12} strokeWidth={2.6} />}
+              {i + 1}. {name}
+            </span>
+          ))}
+        </div>
 
-        {stage.kind === "preparing" && <p className="muted">Reading the wallet and asking the contract for its own sentence…</p>}
+        {stage.kind === "preparing" && (
+          <>
+            <p className="muted small-text">Reading the wallet and asking the contract for its own sentence…</p>
+            <div className="skeleton" style={{ height: 190 }} />
+          </>
+        )}
 
         {stage.kind === "error" && (
           <div className="alert error">
-            <p>{stage.message}</p>
-            {stage.detail && <pre className="small-pre">{stage.detail}</pre>}
-            <button type="button" onClick={() => setAttempt((n) => n + 1)}>
-              Prepare again
-            </button>
+            <Icon name="alert" />
+            <div>
+              <p>{stage.message}</p>
+              {stage.detail && <pre className="small-pre">{stage.detail}</pre>}
+              <button type="button" className="small" onClick={() => setAttempt((n) => n + 1)}>
+                <Icon name="refresh" size={14} /> Prepare again
+              </button>
+            </div>
           </div>
         )}
 
         {p && (
           <>
-            <p className="lead">You are signing exactly this text. The wallet contract rebuilds it from the transaction; a single changed character makes the signature fail.</p>
-            <SentenceView sentence={p.sentence} />
-            <p className="muted small-text">
-              Checked: the wallet contract renders the same {new TextEncoder().encode(p.sentence).length} bytes. Valid until block {p.env.expiry.toString()} (about 7 minutes).
-            </p>
+            <SentenceView
+              sentence={p.sentence}
+              caption={`The exact text you sign · ${new TextEncoder().encode(p.sentence).length} bytes`}
+            />
+            <div className="row" style={{ alignItems: "center" }}>
+              <Badge tone="ok" icon="shield">
+                the wallet contract renders the same bytes
+              </Badge>
+              <Badge tone="info" icon="clock">
+                valid until block {p.env.expiry.toString()} (about 7 minutes)
+              </Badge>
+              <Badge tone="pq" icon="atom">
+                signed with ML-DSA-87
+              </Badge>
+            </div>
 
             {lookalikes.map((a) => (
               <div key={a} className="alert error">
-                Careful: this address looks like {a} in this wallet's book (same first 4 and last 4 characters). The wallet will refuse it.
+                <Icon name="alert" />
+                <div>Careful: this address looks like {a} in this wallet's book (same first 4 and last 4 characters). The wallet will refuse it.</div>
               </div>
             ))}
 
             {why && (
               <section className="explain" aria-label="Explanation">
-                <div className="lang" role="group" aria-label="Explanation language">
-                  {LANGS.map((l) => (
-                    <button key={l.id} type="button" className={l.id === lang ? "small on" : "small"} aria-pressed={l.id === lang} onClick={() => setLang(l.id)}>
-                      {l.name}
-                    </button>
-                  ))}
+                <div className="row" style={{ alignItems: "center", justifyContent: "space-between" }}>
+                  <strong className="small-text">What this means</strong>
+                  <div className="seg" role="group" aria-label="Explanation language">
+                    {LANGS.map((l) => (
+                      <button key={l.id} type="button" aria-pressed={l.id === lang} onClick={() => setLang(l.id)}>
+                        {l.name}
+                      </button>
+                    ))}
+                  </div>
                 </div>
                 <p lang={lang}>{why.what}</p>
-                <p lang={lang} className="muted">
+                <p lang={lang} className="muted small-text">
                   {why.when}
                 </p>
-                <p lang={lang} className="muted">
+                <p lang={lang} className="muted small-text">
                   {why.why}
                 </p>
                 <p lang={lang} className="tiny">
@@ -189,17 +232,17 @@ export function SignScreen(props: {
             )}
 
             {stage.kind === "ready" && !terminal && (
-              <div className="actions">
-                <button type="button" className="primary" disabled={!canQorex} onClick={() => withQorex(p)} title={canQorex ? "" : "QoreX with signArbitrary was not found on this page"}>
-                  Sign with QoreX
-                </button>
-                <button type="button" onClick={() => setTerminal(true)}>
-                  Sign in a terminal instead
-                </button>
-              </div>
-            )}
-            {stage.kind === "ready" && !canQorex && !terminal && (
-              <p className="muted small-text">QoreX (with message signing) was not found on this page. Install or update it, or sign in a terminal with the SeeSign CLI.</p>
+              <>
+                <div className="actions">
+                  <button type="button" className="primary big" disabled={!canQorex} onClick={() => withQorex(p)} title={canQorex ? "" : "QoreX with signArbitrary was not found on this page"}>
+                    <Icon name="fingerprint" /> Sign with QoreX
+                  </button>
+                  <button type="button" className="big" onClick={() => setTerminal(true)}>
+                    <Icon name="terminal" /> Sign in a terminal
+                  </button>
+                </div>
+                {!canQorex && <p className="muted small-text">QoreX (with message signing) was not found on this page. Install or update it, or sign in a terminal with the SeeSign CLI.</p>}
+              </>
             )}
 
             {stage.kind === "ready" && terminal && (
@@ -215,7 +258,7 @@ export function SignScreen(props: {
                   <li>
                     In the SeeSign Kit repository, with a <strong>testnet</strong> key (never a real recovery phrase), run:
                     <pre className="small-pre">pnpm seesign sign --file ~/Downloads/seesign-sentence.txt</pre>
-                    It shows the same text and asks before signing.
+                    <span className="muted small-text">It shows the same text and asks before signing.</span>
                   </li>
                   <li>
                     <label htmlFor="sig">Paste the signature it prints:</label>
@@ -224,7 +267,7 @@ export function SignScreen(props: {
                 </ol>
                 <div className="actions">
                   <button type="button" className="primary" disabled={!pasted.trim()} onClick={() => withPasted(p)}>
-                    Check and send
+                    <Icon name="shield" size={16} /> Check and send
                   </button>
                   <button type="button" onClick={() => setTerminal(false)}>
                     Back
@@ -233,29 +276,27 @@ export function SignScreen(props: {
               </section>
             )}
 
-            {stage.kind === "working" && <p className="muted" aria-live="polite">{stage.note}</p>}
-
-            {stage.kind === "done" && (
+            {stage.kind === "working" && (
               <ul className="steps" aria-live="polite">
-                <TxLine label={props.title} step={stage.step} />
+                <TxLine label={props.title} step={{ status: "running", note: stage.note }} />
               </ul>
             )}
+
             {stage.kind === "done" && (
-              <div className="actions">
-                <button type="button" className="primary" onClick={props.onClose}>
-                  Done
-                </button>
-              </div>
+              <>
+                <ul className="steps" aria-live="polite">
+                  <TxLine label={props.title} step={stage.step} />
+                </ul>
+                <div className="actions">
+                  <button type="button" className="primary" onClick={props.onClose}>
+                    Done
+                  </button>
+                </div>
+              </>
             )}
           </>
         )}
       </div>
     </div>
   );
-}
-
-export function errorText(err: unknown): string {
-  if (err instanceof QorexError) return err.message;
-  if (err && typeof err === "object" && "shortMessage" in err) return String((err as { shortMessage: string }).shortMessage);
-  return err instanceof Error ? err.message : String(err);
 }

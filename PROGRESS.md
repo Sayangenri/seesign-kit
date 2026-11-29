@@ -108,6 +108,10 @@ Submission deadline: **2 December 2026, 23:59 UTC**.
     - the Vercel build (static app + one Node function), checked locally with a real drill.
   - **Run from the browser:** every drill. Drill 1 used the brief's amounts: 5.00 fUSD shown, 500.00 fUSD sent, refused with `BadPqcSignature`, then the shown call went through. Also drills 2 and 3, the three bonus drills (a true replay of drill 1's transfer), a send signed on the Sign screen with a CLI signature, and the owner's own QoreX 0.4.5 signatures on the Wallet page.
   - **Tests:** relayer 38, web 6, all in CI with the production build.
+  - **UI redesign (owner's request):**
+    - Patterns studied: Safe, Uniswap, Rabby and Aave.
+    - What changed: a dark design system with one accent gradient; a sticky header with a live network badge and the account pill; a home page whose demo card flips between the honest sentence and the hacked one; a wallet dashboard (token list with daily-limit meters, Payee Book contact cards with timelock rings, a send card, deposit guidance); a stepped sign screen; an Attack Lab with a session scoreboard and threat-tagged drill cards; and a Proof page with stat tiles and outcome badges.
+    - Checked at desktop and phone widths, with drill 1 rerun on chain.
   - **Waiting on the owner:** the go-ahead for the Vercel deploy (on hold at the owner's request), then a Vercel login, `vercel link` and the env script.
 - QCAI Stage 2: on the final contracts, after Phase 8 (target 80 or more).
 
@@ -179,4 +183,5 @@ Submission deadline: **2 December 2026, 23:59 UTC**.
 | 2026-11-29 | The owner runs the Vercel login and the key upload | They use the owner's account and send testnet secrets to Vercel; `web/scripts/vercel-env.sh` never prints them |
 | 2026-11-29 | Fest tokens reach a SeeSign wallet through `MsgConvertCoin`, signed by an ordinary account, never by a bank send to the wallet | The faucet pays bank coins (`erc20:0x…`); a contract can only use the ERC-20 form and cannot sign the conversion. `lab-fund` converts the demo account's coins straight into the demo wallet |
 | 2026-11-29 | API responses carry `cache-control: no-store` | A cached lab state showed the demo wallet empty after it was funded |
+| 2026-11-29 | The UI's look is original: patterns borrowed from well-known Web3 apps, with no brand assets; fonts are self-hosted and icons are drawn for SeeSign | Keeps the fest's originality rule. The page makes no third-party requests, apart from the testnet RPC and REST it reads |
 

@@ -1,4 +1,5 @@
 /** Proof: contracts, accounts and every recorded demo transaction, generated from deployments/*.json. */
+import type { ReactNode } from "react";
 import cliLive from "../../../deployments/cli-live.json";
 import diana from "../../../deployments/diana.json";
 import labRuns from "../../../deployments/lab-runs.json";
@@ -8,23 +9,27 @@ import nativeTxs from "../../../deployments/native-txs.json";
 import relayerLive from "../../../deployments/relayer-live.json";
 import testers from "../../../deployments/testers.json";
 import { addressLink, short, txLink } from "../chain.ts";
+import { Copy } from "../components/Copy.tsx";
+import { Icon, type IconName } from "../components/Icon.tsx";
+import { Badge, Empty, Stat } from "../components/ui.tsx";
 
-type Row = { step: string; expect: string; observed?: string; got?: string; tx?: string; pass?: boolean };
+type Row = { step: string; expect: string; observed?: string; got?: string; tx?: string; pass?: boolean | string };
 
 function Tx({ hash }: { hash?: string }) {
-  if (!hash) return <span className="muted">–</span>;
+  if (!hash) return <span className="faint">–</span>;
   return (
-    <a href={txLink(hash)} target="_blank" rel="noreferrer">
-      <code>{short(hash)}</code> ↗
+    <a href={txLink(hash)} target="_blank" rel="noreferrer" className="mono">
+      {short(hash)} <Icon name="external" size={12} />
     </a>
   );
 }
 
-function Addr({ a }: { a: string }) {
+function Outcome({ text }: { text: string }) {
+  const refused = /reverted|refused|WOULD_REVERT|INVALID|UNKNOWN_WALLET/.test(text);
   return (
-    <a href={addressLink(a)} target="_blank" rel="noreferrer">
-      <code>{a}</code> ↗
-    </a>
+    <Badge tone={refused ? "bad" : "ok"} icon={refused ? "x" : "check"}>
+      {text}
+    </Badge>
   );
 }
 
@@ -44,8 +49,10 @@ function Steps({ rows }: { rows: Row[] }) {
           {rows.map((r, i) => (
             <tr key={i}>
               <td>{r.step}</td>
-              <td>{r.expect}</td>
-              <td>{r.observed ?? r.got}</td>
+              <td className="muted">{r.expect}</td>
+              <td>
+                <Outcome text={String(r.observed ?? r.got ?? "")} />
+              </td>
               <td>
                 <Tx hash={r.tx} />
               </td>
@@ -57,61 +64,85 @@ function Steps({ rows }: { rows: Row[] }) {
   );
 }
 
+function Section({ icon, tone, title, hint, children }: { icon: IconName; tone?: string; title: string; hint?: string; children: ReactNode }) {
+  return (
+    <section className="card" style={{ marginTop: "1rem" }}>
+      <div className="card-head">
+        <span className={`icon-tile ${tone ?? ""}`}>
+          <Icon name={icon} />
+        </span>
+        <div>
+          <h2>{title}</h2>
+          {hint && <span className="faint small-text">{hint}</span>}
+        </div>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function ContractCard({ name, address, tx, note }: { name: string; address: string; tx?: string; note?: string }) {
+  return (
+    <div className="card contract" style={{ marginTop: 0 }}>
+      <span className="icon-tile pq">
+        <Icon name="layers" />
+      </span>
+      <div style={{ minWidth: 0 }}>
+        <strong>{name}</strong>
+        <div className="row" style={{ alignItems: "center" }}>
+          <a href={addressLink(address)} target="_blank" rel="noreferrer" className="mono small-text">
+            {address}
+          </a>
+          <Copy text={address} />
+        </div>
+        {(tx || note) && (
+          <span className="faint small-text">
+            {note} {tx && <Tx hash={tx} />}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function Proof() {
   const c = diana.contracts;
+  const tester = testers.testers as { qor: string; note: string }[];
   return (
-    <div className="page proof">
-      <h1>Proof</h1>
-      <p className="lead">
-        Everything below happened on the public QoreChain testnet, qorechain-diana (EVM chain id 9800). It is generated from the repository's{" "}
-        <code>deployments/</code> files; <code>EVIDENCE.md</code> has the full story.
-      </p>
-
-      <section className="panel">
-        <h2>Contracts</h2>
-        <div className="kv">
-          <span>SeeSignFactory</span>
-          <span>
-            <Addr a={c.SeeSignFactory.address} /> deployed in <Tx hash={c.SeeSignFactory.tx} />, payee timelock {c.SeeSignFactory.timelockSeconds} s
+    <div className="proof">
+      <div className="page-head">
+        <div>
+          <span className="eyebrow">
+            <Icon name="shield" size={14} /> Proof
           </span>
-          <span>MyEscrow (example)</span>
-          <span>
-            <Addr a={c.MyEscrow.address} /> deployed in <Tx hash={c.MyEscrow.tx} />
-          </span>
-          <span>Deployer</span>
-          <span>
-            <code>{diana.deployer.evm}</code> (commit {diana.commit})
-          </span>
+          <h1>Everything happened on chain</h1>
+          <p className="lead">
+            On the public QoreChain testnet, qorechain-diana (EVM chain id 9800). Generated from the repository's <code>deployments/</code> files; EVIDENCE.md tells
+            the whole story.
+          </p>
         </div>
-      </section>
+      </div>
 
-      <section className="panel">
-        <h2>Attack Lab accounts</h2>
-        <div className="kv">
-          <span>Demo wallet</span>
-          <span>
-            <Addr a={lab.demo.wallet} />
-          </span>
-          <span>Bait wallet</span>
-          <span>
-            <Addr a={lab.bait.wallet} />
-          </span>
-          <span>Attacker address</span>
-          <span>
-            <code>{lab.attacker}</code> (no one holds its key)
-          </span>
-        </div>
-      </section>
+      <div className="stats">
+        <Stat label="Live check" value={liveCheck.passed} hint={`${liveCheck.sentencesMatchedTypeScript} on-chain sentences matched`} tone="ok" />
+        <Stat label="Relayer over HTTP" value={relayerLive.passed} tone="ok" />
+        <Stat label="SeeSign CLI" value={cliLive.passed} tone="ok" />
+        <Stat label="Attack Lab refusals" value={labRuns.rows.filter((r) => /reverted|refused/.test(r.observed)).length} tone="bad" />
+        <Stat label="Signed in QoreX" value={labRuns.qorex.filter((r) => /signed in QoreX/.test(r.step)).length} hint="verified by the wallet contract" tone="pq" />
+      </div>
 
-      <section className="panel">
-        <h2>Signed with QoreX in the web app</h2>
-        <p className="muted">The owner's own QoreX 0.4.5 wallet, on the Wallet page: each signed action is a real QoreX ML-DSA-87 signature the wallet contract verified on chain.</p>
+      <div className="contracts" style={{ marginTop: "1rem" }}>
+        <ContractCard name="SeeSignFactory" address={c.SeeSignFactory.address} tx={c.SeeSignFactory.tx} note={`payee timelock ${c.SeeSignFactory.timelockSeconds} s · deployed in`} />
+        <ContractCard name="MyEscrow (example)" address={c.MyEscrow.address} tx={c.MyEscrow.tx} note="deployed in" />
+        <ContractCard name="Demo wallet (Attack Lab)" address={lab.demo.wallet} />
+        <ContractCard name="Bait wallet (Attack Lab)" address={lab.bait.wallet} />
+      </div>
+
+      <Section icon="fingerprint" tone="pq" title="Signed with QoreX in the web app" hint="real QoreX ML-DSA-87 signatures the wallet contract verified on chain">
         <Steps rows={labRuns.qorex as Row[]} />
-      </section>
+      </Section>
 
-      <section className="panel">
-        <h2>Attack Lab runs</h2>
-        <p className="muted">{labRuns.note}</p>
+      <Section icon="target" tone="bad" title="Attack Lab runs" hint={labRuns.note}>
         <Steps rows={labRuns.rows as Row[]} />
         <details>
           <summary>How the lab was set up ({labRuns.setup.length} transactions)</summary>
@@ -130,29 +161,21 @@ export function Proof() {
             </table>
           </div>
         </details>
-      </section>
+      </Section>
 
-      <section className="panel">
-        <h2>Live check: {liveCheck.passed} steps passed</h2>
-        <p className="muted">
-          {liveCheck.startedAt} to {liveCheck.finishedAt}. The happy path and every drill as real transactions; {liveCheck.sentencesMatchedTypeScript} sentences the
-          contract wrote on chain matched the TypeScript renderer.
-        </p>
+      <Section icon="check" title={`Live check: ${liveCheck.passed} steps passed`} hint={`${liveCheck.startedAt} to ${liveCheck.finishedAt}`}>
         <Steps rows={liveCheck.rows as Row[]} />
-      </section>
+      </Section>
 
-      <section className="panel">
-        <h2>Relayer over HTTP: {relayerLive.passed}</h2>
+      <Section icon="globe" tone="info" title={`Relayer over HTTP: ${relayerLive.passed}`}>
         <Steps rows={relayerLive.rows as Row[]} />
-      </section>
+      </Section>
 
-      <section className="panel">
-        <h2>The SeeSign CLI: {cliLive.passed}</h2>
+      <Section icon="terminal" title={`The SeeSign CLI: ${cliLive.passed}`}>
         <Steps rows={cliLive.rows as Row[]} />
-      </section>
+      </Section>
 
-      <section className="panel">
-        <h2>Hybrid-signed native transactions (secp256k1 + ML-DSA-87)</h2>
+      <Section icon="atom" tone="pq" title="Hybrid-signed native transactions" hint="secp256k1 + ML-DSA-87, checked by the chain">
         <div className="table-wrap">
           <table className="table">
             <tbody>
@@ -161,29 +184,30 @@ export function Proof() {
                   <td>
                     <Tx hash={r.hash} />
                   </td>
-                  <td>{r.from}</td>
+                  <td className="muted">{r.from}</td>
                   <td>{r.what}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-      </section>
+      </Section>
 
-      <section className="panel">
-        <h2>External testers</h2>
-        {(testers.testers as { qor: string; note: string }[]).length === 0 ? (
-          <p className="muted">None recorded yet.</p>
+      <Section icon="users" title="External testers">
+        {tester.length === 0 ? (
+          <Empty icon="users" title="None recorded yet">
+            Testers are added in Phase 8.
+          </Empty>
         ) : (
           <ul>
-            {(testers.testers as { qor: string; note: string }[]).map((t) => (
+            {tester.map((t) => (
               <li key={t.qor}>
                 <code>{t.qor}</code> {t.note}
               </li>
             ))}
           </ul>
         )}
-      </section>
+      </Section>
     </div>
   );
 }
