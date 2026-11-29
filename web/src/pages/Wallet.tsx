@@ -310,8 +310,13 @@ function WalletView({ wallet, owner }: { wallet: Address; owner: Owner }) {
       <section className="panel">
         <h2>Deposit</h2>
         <p>
-          Send testnet QOR or fest tokens (fUSD, fETH, fBTC) to this wallet from QoreX. QOR can go to <code>{evmToQor(wallet)}</code> <Copy text={evmToQor(wallet)} />; tokens
-          to the 0x address above. Get test funds from the QoreChain faucet. The balances below refresh every 10 seconds.
+          <strong>QOR:</strong> a normal QoreX send to <code>{evmToQor(wallet)}</code> <Copy text={evmToQor(wallet)} /> works. The balances below refresh every 10 seconds.
+        </p>
+        <p>
+          <strong>Fest tokens (fUSD, fETH, fBTC):</strong> the faucet pays them as bank coins (denoms like <code>erc20:0x…</code>), but this wallet is a contract
+          that can only use their ERC-20 form, and it cannot convert coins itself. So do not send fest tokens here with a normal send, and do not paste this
+          wallet's address into the faucet: they would arrive in a form the wallet cannot use. Convert them into the wallet with <code>MsgConvertCoin</code>{" "}
+          (receiver: the 0x address above), or send ERC-20 tokens to the 0x address.
         </p>
       </section>
 
