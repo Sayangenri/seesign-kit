@@ -14,8 +14,9 @@ track. Testnet only: `qorechain-diana`, EVM chain id 9800.
 **Status:** in progress. See [PROGRESS.md](PROGRESS.md). Done so far: the Phase 0
 spike on diana ([spike/RESULTS.md](spike/RESULTS.md)), the QCS-1 spec
 ([SPEC.md](SPEC.md)) with its [conformance vectors](test-vectors/), the
-contracts ([contracts/](contracts/)), the test suites, and the live check on
-diana ([EVIDENCE.md](EVIDENCE.md)).
+contracts ([contracts/](contracts/)), the test suites, the live check on
+diana ([EVIDENCE.md](EVIDENCE.md)), the SDK ([sdk/](sdk/)) and the relayer
+([relayer/](relayer/)).
 
 **Audit:** QCAI Stage 1 scored 78/100 (Ethereum (EVM/Solidity) setting); every
 finding is answered with a regression test in [docs/AUDIT.md](docs/AUDIT.md).

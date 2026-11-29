@@ -1,0 +1,129 @@
+{
+  "at": "2026-11-29T03:07:35.897Z",
+  "relayer": {
+    "evm": "0xcDa3F1Eef1b724aF1D9f7bb2eF23dA2d0D15BD8C",
+    "qor": "qor1ek3lrmh3kuj278vl0wew7g7695x3t0vv2sn38u"
+  },
+  "healthBefore": {
+    "ok": true,
+    "chain": "qorechain-diana",
+    "block": "10946045",
+    "factory": "0x61931F3E9Cac31687Cc53DfC52A833C681d60DbC",
+    "relayer": {
+      "evm": "0xcDa3F1Eef1b724aF1D9f7bb2eF23dA2d0D15BD8C",
+      "qor": "qor1ek3lrmh3kuj278vl0wew7g7695x3t0vv2sn38u",
+      "balanceQor": 19.9
+    },
+    "window": {
+      "found": false,
+      "live": false,
+      "remainingBlocks": "0",
+      "remainingTxs": "0",
+      "remainingQor": 0,
+      "allowedTargets": []
+    },
+    "relayable": [
+      "transfer",
+      "addPayee",
+      "setLimit",
+      "upgrade",
+      "removePayeeSigned",
+      "cancelAddSigned",
+      "finalizeAdd"
+    ]
+  },
+  "healthAfter": {
+    "ok": true,
+    "chain": "qorechain-diana",
+    "block": "10946070",
+    "factory": "0x61931F3E9Cac31687Cc53DfC52A833C681d60DbC",
+    "relayer": {
+      "evm": "0xcDa3F1Eef1b724aF1D9f7bb2eF23dA2d0D15BD8C",
+      "qor": "qor1ek3lrmh3kuj278vl0wew7g7695x3t0vv2sn38u",
+      "balanceQor": 19.173185
+    },
+    "window": {
+      "found": true,
+      "live": true,
+      "remainingBlocks": "580",
+      "remainingTxs": "15",
+      "remainingQor": 6.421975,
+      "allowedTargets": [
+        "0x61931f3e9cac31687cc53dfc52a833c681d60dbc"
+      ]
+    },
+    "relayable": [
+      "transfer",
+      "addPayee",
+      "setLimit",
+      "upgrade",
+      "removePayeeSigned",
+      "cancelAddSigned",
+      "finalizeAdd"
+    ]
+  },
+  "rows": [
+    {
+      "step": "POST /wallets for the owner's QoreX account",
+      "expect": "200",
+      "got": "wallet 0xDc1143d8DaE88e5F531fcFb5cE0CBE642DdBFd51 (created: true)",
+      "http": 200,
+      "tx": "0x2280758eb59c7ccd8d2d9c425f41fdcbb4a8de73b14651a68c9550a567154af1",
+      "pass": true
+    },
+    {
+      "step": "signed ADD_PAYEE @carol, relayed",
+      "expect": "success",
+      "got": "success",
+      "http": 200,
+      "tx": "0xdbff8b216a4f7ca45bcc8fe2c2abc980c536eb0cbab63c4f32fa5ffd9f39152a",
+      "pass": true
+    },
+    {
+      "step": "tampered transfer (0.01 signed, 0.5 sent): refused, nothing sent",
+      "expect": "422 BadPqcSignature",
+      "got": "WOULD_REVERT BadPqcSignature",
+      "http": 422,
+      "pass": true
+    },
+    {
+      "step": "the same tampered transfer as a drill: on chain, reverted",
+      "expect": "reverted BadPqcSignature",
+      "got": "reverted BadPqcSignature",
+      "http": 200,
+      "tx": "0x6ee777a9c738e636b89d93f4d1e525327e848fe592adcc4f2531cf1812732b03",
+      "pass": true
+    },
+    {
+      "step": "the honest transfer with the same signature",
+      "expect": "success",
+      "got": "success",
+      "http": 200,
+      "tx": "0x25d73dd3e22268628fdbba791706b143e1977fe10518cb964b1e0407ffbf3f03",
+      "pass": true
+    },
+    {
+      "step": "finalise @carol before the timelock: refused, nothing sent",
+      "expect": "422 Timelocked",
+      "got": "WOULD_REVERT Timelocked",
+      "http": 422,
+      "pass": true
+    },
+    {
+      "step": "the same as a drill: on chain, reverted",
+      "expect": "reverted Timelocked",
+      "got": "reverted Timelocked",
+      "http": 200,
+      "tx": "0x209e86337da9c89cec6f2325837362e2f5c2a33c00481381117e0836b4b6bd13",
+      "pass": true
+    },
+    {
+      "step": "a wallet the factory did not create",
+      "expect": "404",
+      "got": "UNKNOWN_WALLET",
+      "http": 404,
+      "pass": true
+    }
+  ],
+  "passed": "8/8"
+}

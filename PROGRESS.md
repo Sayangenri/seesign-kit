@@ -73,10 +73,17 @@ Submission deadline: **2 December 2026, 23:59 UTC**.
   unless the TypeScript sentence equals the deployed contract's own sentence.
   137 tests; a read-only smoke check against the live wallet passes.
 
+- **Phase 5, the relayer (29 Nov):** `relayer/` (Hono, Node). Its own testnet
+  account (`0xcDa3…BD8C`, funded by the owner with 20 QOR, key registered with
+  proof of possession), its own EVM window scoped to the factory alone,
+  renewed with a cooldown; simulation before every send; Attack Lab drills put
+  refused calls on chain on purpose; rate limits, validation, a balance floor,
+  `/health`. 21 unit tests; live on diana over HTTP, 8/8 checks passed. It
+  created the owner's demo wallet `0xDc1143d8DaE88e5F531fcFb5cE0CBE642DdBFd51`.
+
 ## In progress
 
-- Waiting for the owner's go-ahead to start Phase 5 (the relayer). The relayer
-  needs its own faucet-funded testnet account.
+- Waiting for the owner's go-ahead to start Phase 6 (the CLI signer).
 - QCAI Stage 2: on the final contracts, after Phase 8 (target 80 or more).
 
 ## Blocked
@@ -127,3 +134,7 @@ Submission deadline: **2 December 2026, 23:59 UTC**.
 | 2026-11-29 | `prepare()` reads the contract's `preview*` sentence and refuses to sign on any difference from the TypeScript renderer | Two independent renderers must agree before the user is asked to sign: the differential test, live in the browser |
 | 2026-11-29 | The SDK defines its own QoreX types instead of using `@qorechain/qorex-types` | That package types `signArbitrary` as `Promise<never>`, which is out of date |
 | 2026-11-29 | The SDK is browser-safe (no Node `Buffer`; bech32 from `@scure/base`) | The web app imports it directly |
+| 2026-11-29 | The relayer is a Hono app | The same app runs as a Node server and as a Vercel function next to the web app, so judges can reach it without another host |
+| 2026-11-29 | The relayer simulates every call and sends a failing one only as an explicit drill with an expected drill error | No gas is wasted on refusals, yet the Attack Lab can still put each refusal on chain with a hash |
+| 2026-11-29 | Window renewals have a 120-block cooldown | Caps the relayer's spending whatever the traffic; per-client rate limits are in memory only |
+| 2026-11-29 | One wallet per owner through the relayer (`POST /wallets` returns the existing one) | Stops wallet spam; owners can still create more through the factory directly |

@@ -24,6 +24,12 @@ created by the factory (see the live check below).
 | Owner, QoreX "Account 2" (Ethereum, coin 60) | the owner's wallet account | `0xbEf70088bFB30C3bc6c89d2eb5aE49080C6F24DC` / `qor1hmmspz9lkvxrh3kgn5htttjfpqxx7fxuzm2yl2` |
 | QoreX "Account 1" (coin 118) | the owner's second account | `qor10nhgexudwpyf37wlmd6wxa5j7nrts65rqvyzf5` |
 | Account B (testnet only) | deployer; owner and submitter in the scripted live check | `0x7B4Be2cD435815335A29598c420A695203fd045c` / `qor10d979n2rtq2nxk3ftxxyyznf2gpl6pzuzkmrnm` |
+| Relayer (testnet only) | submits signed actions from its own scoped window | `0xcDa3F1Eef1b724aF1D9f7bb2eF23dA2d0D15BD8C` / `qor1ek3lrmh3kuj278vl0wew7g7695x3t0vv2sn38u` |
+
+| Wallet | Owner | Created |
+|---|---|---|
+| `0xDc1143d8DaE88e5F531fcFb5cE0CBE642DdBFd51` | the owner's QoreX Account 2 (the demo wallet) | by the relayer, [`0x2280758e…`](https://explore.qore.network/tx/0x2280758eb59c7ccd8d2d9c425f41fdcbb4a8de73b14651a68c9550a567154af1) |
+| `0xC958A93fbe841bA1Dbc9927BCB6370E2CF55f571` | account B (the live check) | [`0xb4545244…`](https://explore.qore.network/tx/0xb45452449d77712b6424380d063d945af604417f134758a807f355173aa5941a) |
 
 ## Hybrid-signed native transactions (secp256k1 + ML-DSA-87)
 
@@ -35,6 +41,8 @@ Checked with `npx @qorechain/qore-cli pq status <hash> --network testnet`.
 | [`288BB043…283F`](https://explore.qore.network/tx/288BB0438B1A20DD65B44DE861473AD932174E88AB178E9DC44A257D6024283F) | owner `qor1hmms…yl2` | 0.1 QOR to Account 1 | `tier: pqc`, `verified: true` |
 | [`EE824D30…69CD`](https://explore.qore.network/tx/EE824D30107D840BEF0955ADEB45E7D5E55B5790AC9EEA4335EF52DC43AA69CD) | Account 1 `qor10nhg…zf5` | 10 QOR to account B | `tier: pqc`, `verified: true` |
 | [`AF61CF46…F682`](https://explore.qore.network/tx/AF61CF46940405C9C3CF04CA5A9F20933862B89AEF04F2B97AC9828EF662F682) | account B | opens a scoped EVM window | `tier: pqc`, `verified: true` |
+| [`119105B8…457D`](https://explore.qore.network/tx/119105B8E405BE4F86D5C7134ED89D2055D88D1433AB74CA3BD34BC9C0D3457D) | relayer | registers its ML-DSA-87 key with proof of possession | key registered |
+| [`14CB188E…1ADA`](https://explore.qore.network/tx/14CB188EA69F93D768530B926550D11792A873043097C4EB16B277A34C341ADA) | relayer | opens its EVM window, scoped to the factory alone | hybrid-signed (`MsgOpenEVMWindow`) |
 
 EVM transactions carry only a secp256k1 signature (`qore-cli` reports
 `tier: classical`, `reason: evm_lane`, for example on
@@ -121,3 +129,27 @@ An earlier attempt the same night stopped after 12 passing steps when the public
 RPC timed out during the timelock wait (wallet `0x8224207F…0928`); the script now
 retries slow answers and signs transactions before broadcasting them, so a retry
 can never send one twice. That wallet's funds are what the UPGRADE above moved.
+
+## Relayer (Phase 5)
+
+`relayer/scripts/live-test.ts` starts the relayer and sends it real HTTP
+requests ([`deployments/relayer-live.json`](deployments/relayer-live.json)).
+Signed actions are prepared with `@seesign/kit` (sentence checked against the
+contract) and signed by the wallet's owner; the relayer submits them through
+the factory from its own window, opened by
+[`14CB188E…1ADA`](https://explore.qore.network/tx/14CB188EA69F93D768530B926550D11792A873043097C4EB16B277A34C341ADA)
+and scoped to the factory alone (600 blocks, 20 transactions). After the run it
+had 580 blocks, 15 transactions and 6.42 of its 8 QOR budget left.
+
+Relayer `0xcDa3F1Eef1b724aF1D9f7bb2eF23dA2d0D15BD8C` (`qor1ek3lrmh3kuj278vl0wew7g7695x3t0vv2sn38u`), 2026-11-29T03:07:35.897Z. **8/8 checks passed.**
+
+| Step | Expected | HTTP | Result | Transaction |
+|---|---|---|---|---|
+| ✅ POST /wallets for the owner's QoreX account | 200 | 200 | wallet 0xDc1143d8DaE88e5F531fcFb5cE0CBE642DdBFd51 (created: true) | [0x2280758e…](https://explore.qore.network/tx/0x2280758eb59c7ccd8d2d9c425f41fdcbb4a8de73b14651a68c9550a567154af1) |
+| ✅ signed ADD_PAYEE @carol, relayed | success | 200 | success | [0xdbff8b21…](https://explore.qore.network/tx/0xdbff8b216a4f7ca45bcc8fe2c2abc980c536eb0cbab63c4f32fa5ffd9f39152a) |
+| ✅ tampered transfer (0.01 signed, 0.5 sent): refused, nothing sent | 422 BadPqcSignature | 422 | WOULD_REVERT BadPqcSignature | - |
+| ✅ the same tampered transfer as a drill: on chain, reverted | reverted BadPqcSignature | 200 | reverted BadPqcSignature | [0x6ee777a9…](https://explore.qore.network/tx/0x6ee777a9c738e636b89d93f4d1e525327e848fe592adcc4f2531cf1812732b03) |
+| ✅ the honest transfer with the same signature | success | 200 | success | [0x25d73dd3…](https://explore.qore.network/tx/0x25d73dd3e22268628fdbba791706b143e1977fe10518cb964b1e0407ffbf3f03) |
+| ✅ finalise @carol before the timelock: refused, nothing sent | 422 Timelocked | 422 | WOULD_REVERT Timelocked | - |
+| ✅ the same as a drill: on chain, reverted | reverted Timelocked | 200 | reverted Timelocked | [0x209e8633…](https://explore.qore.network/tx/0x209e86337da9c89cec6f2325837362e2f5c2a33c00481381117e0836b4b6bd13) |
+| ✅ a wallet the factory did not create | 404 | 404 | UNKNOWN_WALLET | - |
