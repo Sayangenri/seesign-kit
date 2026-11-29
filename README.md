@@ -54,4 +54,21 @@ pnpm install && pnpm test           # TypeScript: SDK, relayer and CLI
 pnpm seesign --help                 # the CLI signer (testnet keys only)
 ```
 
+## Built with
+
+All the code in this repository was written during the fest. It uses these
+outside libraries and tools, under their own licences:
+
+| Library or tool | Used for | Licence |
+|---|---|---|
+| [OpenZeppelin Contracts](https://github.com/OpenZeppelin/openzeppelin-contracts) 5.7 | `SafeERC20`, `ReentrancyGuard` in the wallet | MIT |
+| [Foundry](https://github.com/foundry-rs/foundry) and [forge-std](https://github.com/foundry-rs/forge-std) | building and testing the contracts | MIT / Apache-2.0 |
+| [`@qorechain/sdk`](https://github.com/qorechain/qorechain-sdk), `@qorechain/evm`, `@qorechain/qoresign` | QoreChain accounts, recovery codes, hybrid-signed native transactions, EVM windows (the last two in the spike only) | Apache-2.0 |
+| [viem](https://github.com/wevm/viem) | EVM reads, calldata, transactions | MIT |
+| [`@noble/post-quantum`](https://github.com/paulmillr/noble-post-quantum) | ML-DSA-87 (FIPS 204) verification off chain and in the FFI tests | MIT |
+| [`@scure/base`](https://github.com/paulmillr/scure-base) | bech32 (`qor1…`) addresses | MIT |
+| [CosmJS](https://github.com/cosmos/cosmjs) (`@cosmjs/stargate`) | broadcasting native transactions | Apache-2.0 |
+| [Hono](https://github.com/honojs/hono) and `@hono/node-server` | the relayer's HTTP API | MIT |
+| [tsx](https://github.com/privatenumber/tsx), [TypeScript](https://github.com/microsoft/TypeScript), [Vitest](https://github.com/vitest-dev/vitest) | running, type-checking and testing the TypeScript | MIT / Apache-2.0 / MIT |
+
 Licence: [MIT](LICENSE).
