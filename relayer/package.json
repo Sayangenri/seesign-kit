@@ -1,0 +1,31 @@
+{
+  "name": "@seesign/relayer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "SeeSign relayer: submits users' ML-DSA-87-signed actions from its own scoped EVM window on qorechain-diana (testnet only).",
+  "exports": {
+    ".": "./src/app.ts"
+  },
+  "scripts": {
+    "start": "tsx --env-file=../.env src/server.ts",
+    "account": "tsx --env-file=../.env scripts/account.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@cosmjs/stargate": "^0.39.0",
+    "@hono/node-server": "^2.1.11",
+    "@qorechain/sdk": "0.14.0",
+    "@seesign/kit": "workspace:*",
+    "hono": "^4.13.23",
+    "viem": "^2.58.8"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

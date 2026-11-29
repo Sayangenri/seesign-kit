@@ -25,6 +25,8 @@ jobs:
         run: pnpm vectors --check
       - name: TypeScript tests (vectors, fuzz, SPEC.md examples)
         run: pnpm --filter @seesign/kit test
+      - name: Relayer tests
+        run: pnpm --filter @seesign/relayer test
       - name: Typecheck
         run: pnpm -r run typecheck
 
