@@ -103,5 +103,31 @@
       "observed": "reverted Lookalike",
       "tx": "0xdcd8dbb510d4eaf23b0de59bfe9168e52ef36f5ac8b1f502a3aba6f44634545d"
     }
+  ],
+  "qorex": [
+    {
+      "step": "the relayer creates a SeeSign wallet for the owner's QoreX Account 1 (Wallet page)",
+      "expect": "success",
+      "observed": "success, wallet 0xc7767711937165B461A4e4405307B54D7C570EEa",
+      "tx": "0xa2f4af6585a93caf78522a9b00859fa530c1eac0e85f3d76d692ec0c25c3e98c"
+    },
+    {
+      "step": "deposit: 1 QOR from Account 1 with a normal QoreX send (hybrid-signed native transaction)",
+      "expect": "success",
+      "observed": "success",
+      "tx": "5E3B4B1BA3375AFD41352B3910590ACA4A7D6558DA05CC6A676B722D1AD10171"
+    },
+    {
+      "step": "SET_LIMIT 1 QOR per day, signed in QoreX 0.4.5 on the Sign screen, relayed",
+      "expect": "success",
+      "observed": "success (Signed + LimitSet; the wallet verified the QoreX ML-DSA-87 signature)",
+      "tx": "0xfe5c133b2aa05e64c8310cc714148df2e607a5809bb1a35e2e9f696849016740"
+    },
+    {
+      "step": "ADD_PAYEE @bob (the owner's Account 2), signed in QoreX 0.4.5, relayed",
+      "expect": "success",
+      "observed": "success (Signed + PayeeAddPending)",
+      "tx": "0xcd335516589e15357c1b993fcf8815354508a3c89ede9fba1a4f11bbde563c59"
+    }
   ]
 }

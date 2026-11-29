@@ -104,6 +104,12 @@ export function Proof() {
       </section>
 
       <section className="panel">
+        <h2>Signed with QoreX in the web app</h2>
+        <p className="muted">The owner's own QoreX 0.4.5 wallet, on the Wallet page: each signed action is a real QoreX ML-DSA-87 signature the wallet contract verified on chain.</p>
+        <Steps rows={labRuns.qorex as Row[]} />
+      </section>
+
+      <section className="panel">
         <h2>Attack Lab runs</h2>
         <p className="muted">{labRuns.note}</p>
         <Steps rows={labRuns.rows as Row[]} />

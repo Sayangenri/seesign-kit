@@ -192,6 +192,20 @@ November by `pnpm --filter @seesign/relayer lab-setup`. The addresses are in
 | Bait wallet | `0xc7637C29ef3df2400Ee2B70A9567B21232f92EdC` | holds a 1 QOR bounty; the bait's EVM window admits only this wallet |
 | Attacker | `0x62829a7f9fC974B6eC15847198e6BA0Ea99a7cA9` | an address no one holds a key for |
 
+### Signed with QoreX in the web app
+
+The owner's own QoreX 0.4.5 wallet (Account 1, `qor10nhgexudwpyf37wlmd6wxa5j7nrts65rqvyzf5`)
+on the Wallet page, against the local backend, 29 November. Each signed action is
+a real QoreX `signArbitrary` ML-DSA-87 signature over the QCS-1 sentence the page
+showed, verified on chain by the wallet contract.
+
+| Step | Result | Transaction |
+|---|---|---|
+| the relayer creates a SeeSign wallet for the owner's QoreX Account 1 (Wallet page) | success, wallet 0xc7767711937165B461A4e4405307B54D7C570EEa | [`0xa2f4af65…e98c`](https://explore.qore.network/tx/0xa2f4af6585a93caf78522a9b00859fa530c1eac0e85f3d76d692ec0c25c3e98c) |
+| deposit: 1 QOR from Account 1 with a normal QoreX send (hybrid-signed native transaction) | success | [`5E3B4B1B…0171`](https://explore.qore.network/tx/5E3B4B1BA3375AFD41352B3910590ACA4A7D6558DA05CC6A676B722D1AD10171) |
+| SET_LIMIT 1 QOR per day, signed in QoreX 0.4.5 on the Sign screen, relayed | success (Signed + LimitSet; the wallet verified the QoreX ML-DSA-87 signature) | [`0xfe5c133b…6740`](https://explore.qore.network/tx/0xfe5c133b2aa05e64c8310cc714148df2e607a5809bb1a35e2e9f696849016740) |
+| ADD_PAYEE @bob (the owner's Account 2), signed in QoreX 0.4.5, relayed | success (Signed + PayeeAddPending) | [`0xcd335516…3c59`](https://explore.qore.network/tx/0xcd335516589e15357c1b993fcf8815354508a3c89ede9fba1a4f11bbde563c59) |
+
 Setup transactions:
 
 | Step | Transaction |
