@@ -1,6 +1,7 @@
 /** Proof: contracts, accounts and every recorded demo transaction, generated from deployments/*.json. */
 import cliLive from "../../../deployments/cli-live.json";
 import diana from "../../../deployments/diana.json";
+import labRuns from "../../../deployments/lab-runs.json";
 import lab from "../../../deployments/lab.json";
 import liveCheck from "../../../deployments/live-check.json";
 import nativeTxs from "../../../deployments/native-txs.json";
@@ -100,6 +101,29 @@ export function Proof() {
             <code>{lab.attacker}</code> (no one holds its key)
           </span>
         </div>
+      </section>
+
+      <section className="panel">
+        <h2>Attack Lab runs</h2>
+        <p className="muted">{labRuns.note}</p>
+        <Steps rows={labRuns.rows as Row[]} />
+        <details>
+          <summary>How the lab was set up ({labRuns.setup.length} transactions)</summary>
+          <div className="table-wrap">
+            <table className="table">
+              <tbody>
+                {labRuns.setup.map((r) => (
+                  <tr key={r.tx}>
+                    <td>{r.step}</td>
+                    <td>
+                      <Tx hash={r.tx} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
       </section>
 
       <section className="panel">

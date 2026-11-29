@@ -178,3 +178,49 @@ local relayer. Full terminal output is in
 Afterwards the wallet held 0.01 QOR less (1.09 to 1.08), and its nonce had
 moved by one (7 to 8). Only the honest transfer moved funds or used a nonce.
 
+## Attack Lab (Phase 7)
+
+The web app's Attack Lab uses two more testnet accounts, set up on diana on 29
+November by `pnpm --filter @seesign/relayer lab-setup`. The addresses are in
+[`deployments/lab.json`](deployments/lab.json).
+
+| Account | Address | Role |
+|---|---|---|
+| Demo owner | `0xc5913E9b6BF78C973eeE7A528cE74A7e3b1B8815` | owns the public demo wallet; its ML-DSA-87 key, held by the backend, signs only the drills' fixed sentences |
+| Demo wallet | `0x78edD4328e1231db7ae37eDE2619aE6323A7a56C` | payees @alice (the demo owner itself) and @bob (the attacker's address); 1,000 fUSD per day |
+| Bait owner | `0x6e7f92d2498785F903a80d5ec908B99044E53F94` | its secp256k1 key is published on purpose; its ML-DSA-87 key is not |
+| Bait wallet | `0xc7637C29ef3df2400Ee2B70A9567B21232f92EdC` | holds a 1 QOR bounty; the bait's EVM window admits only this wallet |
+| Attacker | `0x62829a7f9fC974B6eC15847198e6BA0Ea99a7cA9` | an address no one holds a key for |
+
+Setup transactions:
+
+| Step | Transaction |
+|---|---|
+| demo account funded with 0.5 QOR by account B (hybrid MsgSend) | [`7D400061…F78F`](https://explore.qore.network/tx/7D4000613EB1AC378A5F89D05AF0F9737F64CF5A2F01086E00914D537651F78F) |
+| bait account funded with 3 QOR by the relayer (hybrid MsgSend) | [`BF2D3F3D…5F3F`](https://explore.qore.network/tx/BF2D3F3D742068FD75CFAC938AA3A32A50E6519B0FB78C47554DA14A2CC45F3F) |
+| demo account registers its ML-DSA-87 key with a proof of possession | [`CF9D3C30…3710`](https://explore.qore.network/tx/CF9D3C30F771B0303039AB82CCE0BC91A0BD5B3976B042384222F009204F3710) |
+| bait account registers its ML-DSA-87 key with a proof of possession | [`5FC40D90…A0DD`](https://explore.qore.network/tx/5FC40D90EDA6A669BDDD483E25FFB1F2E48E53ECA1C2A15E6D2E673E5D41A0DD) |
+| bait wallet bounty: 1 QOR from account B | [`828BA60B…CF26`](https://explore.qore.network/tx/828BA60BAD487E31FDE8870017AC78AC17D262203D588F4A5E71BC332384CF26) |
+| demo wallet: ADD_PAYEE @alice (signed, relayed) | [`0x73af176a…d289`](https://explore.qore.network/tx/0x73af176acbd483ab034b8c3ce75f16cd12d308d14de35d3dc5b9dfd0b7e3d289) |
+| demo wallet: ADD_PAYEE @bob, the attacker's address (signed, relayed) | [`0x3e35f6db…768a`](https://explore.qore.network/tx/0x3e35f6db3e3ec492377ff632a828435141ba68431f470e564512a2a841c6768a) |
+| demo wallet: finalize @alice after the timelock | [`0x40f85aae…17d4`](https://explore.qore.network/tx/0x40f85aaee55a6a5a13a8aa3ddd7dd19b00eca0f782d128e61c9136d5f2a717d4) |
+| demo wallet: finalize @bob after the timelock | [`0x517429f5…bd53`](https://explore.qore.network/tx/0x517429f5c8701701e33c9ccfbe6823b234355e998b11c5ed93de6f9fc6b9bd53) |
+| demo wallet: SET_LIMIT 1,000 fUSD per day (signed, relayed) | [`0xda5e0adf…366a`](https://explore.qore.network/tx/0xda5e0adf2cdd1db8c7630fad876c0e3d4989aad0a355e194b801fa1a133a366a) |
+
+Drills run from the web app against diana, then through the built Vercel function:
+
+| Step | Result | Transaction |
+|---|---|---|
+| drill 2: the published bait key moves all QOR to the attacker | reverted PayeeNotAllowed (sent from the bait's own address) | [`0x14a3dcc9…8b80`](https://explore.qore.network/tx/0x14a3dcc9718127bc468f8becf0f31d5a18674a07c0706565f721922ce5c18b80) |
+| drill 2: the published bait key adds the attacker as a payee | reverted BadPqcSignature (sent from the bait's own address) | [`0xe825c128…f51e`](https://explore.qore.network/tx/0xe825c12816ab7cd999821aef0af700b554c0658a00ed1fef7020f6e7a291f51e) |
+| drill 3: ADD_PAYEE @alice-new with a lookalike of @alice, signed | reverted Lookalike | [`0x3abb6ee6…b8a8`](https://explore.qore.network/tx/0x3abb6ee60ea5c490cc57d7f2fed8c1374d0343afd13514e6e240f5ffbd7ab8a8) |
+| bonus: a transfer signed for nonce 2, already used | reverted BadNonce | [`0x515ecc1f…9165`](https://explore.qore.network/tx/0x515ecc1faf7c146bd8fdce0c15a6d7fde44328ea098cffa9f2e6dcfe34509165) |
+| bonus: a transfer signed with an expiry that has passed | reverted Expired | [`0x0e8d78db…963e`](https://explore.qore.network/tx/0x0e8d78dbdef9154de95b689f4245b993a3ca91475a7867028c0163713903963e) |
+| bonus: ADD_PAYEE @temp-f92bf4 (signed) | success (pending 300 s) | [`0xb392240d…efc2`](https://explore.qore.network/tx/0xb392240d756e35593212ab97feb403505498587cf1cb25809466db1f8ea3efc2) |
+| bonus: finalize @temp-f92bf4 at once | reverted Timelocked | [`0x96a951a0…2fd1`](https://explore.qore.network/tx/0x96a951a0f42d9a58051e70b7de84bb4bc9c8bfae0345a195608f9f1b69aa2fd1) |
+| bonus clean-up: CANCEL_ADD @temp-f92bf4 (signed) | success | [`0xc2141e2e…8209`](https://explore.qore.network/tx/0xc2141e2ec5c67fc1db473d2fac5d81077987743b23a02de8538a7a08c7c28209) |
+| Wallet page: send 0.01 QOR to @alice, signed in a terminal with the CLI, checked against the owner's key | success | [`0x44197d2b…12a2`](https://explore.qore.network/tx/0x44197d2b4d510342a5934d738a8fcddd247dd8ec1a755d020bc59726168212a2) |
+| drill 3 through the built Vercel function bundle | reverted Lookalike | [`0xdcd8dbb5…545d`](https://explore.qore.network/tx/0xdcd8dbb510d4eaf23b0de59bfe9168e52ef36f5ac8b1f502a3aba6f44634545d) |
+
+After drill 2, the bait wallet still held exactly 1 QOR. Both attempts were sent
+from the bait's own address (`cast tx … from`) and reverted.

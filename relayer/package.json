@@ -6,7 +6,8 @@
   "license": "MIT",
   "description": "SeeSign relayer: submits users' ML-DSA-87-signed actions from its own scoped EVM window on qorechain-diana (testnet only).",
   "exports": {
-    ".": "./src/app.ts"
+    ".": "./src/app.ts",
+    "./env": "./src/env.ts"
   },
   "scripts": {
     "start": "tsx --env-file=../.env src/server.ts",

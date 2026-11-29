@@ -29,6 +29,10 @@ jobs:
         run: pnpm --filter @seesign/relayer test
       - name: CLI tests (real ML-DSA-87 signatures, fake chain and relayer)
         run: pnpm --filter seesign test
+      - name: Web tests (explanations, sentence view, proof data)
+        run: pnpm --filter @seesign/web test
+      - name: Web build (the app and the Vercel function bundle)
+        run: pnpm --filter @seesign/web vercel-build
       - name: Typecheck
         run: pnpm -r run typecheck
 

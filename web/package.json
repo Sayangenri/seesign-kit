@@ -10,8 +10,9 @@
     "build": "vite build",
     "vercel-build": "node scripts/build-vercel.mjs",
     "preview": "vite preview",
-    "test": "vitest run --passWithNoTests",
-    "typecheck": "tsc --noEmit"
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "serve-output": "node --env-file=../.env scripts/serve-output.mjs"
   },
   "dependencies": {
     "@seesign/kit": "workspace:*",

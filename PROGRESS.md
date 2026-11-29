@@ -100,8 +100,17 @@ Submission deadline: **2 December 2026, 23:59 UTC**.
 
 ## In progress
 
-- Waiting for the owner's go-ahead to start Phase 7 (the web app and the
-  Attack Lab).
+- **Phase 7, the web app and the Attack Lab (29 Nov).**
+  - **Built and tested locally against diana:**
+    - `web/` (Vite + React): Home, Wallet, the Sign screen (English, Hindi or Bengali explanation), Attack Lab and Proof, with the testnet banner;
+    - the Attack Lab backend in the relayer;
+    - the demo and bait accounts, set up on chain;
+    - the Vercel build (static app + one Node function), checked locally with a real drill.
+  - **Run from the browser:** drills 2 and 3, the three bonus drills, and a send signed on the Sign screen with a CLI signature.
+  - **Tests:** relayer 38, web 6, all in CI with the production build.
+  - **Waiting on the owner:**
+    - fUSD for the demo wallet (drill 1 needs 500 or more);
+    - a Vercel login, `vercel link` and the env script, before the deploy.
 - QCAI Stage 2: on the final contracts, after Phase 8 (target 80 or more).
 
 ## Blocked
@@ -163,3 +172,11 @@ Submission deadline: **2 December 2026, 23:59 UTC**.
 | 2026-11-29 | `submit` exits 0 only when the outcome is the expected one: success for an honest call, the expected wallet error for a drill | Drills can be scripted, and an accepted tampered call shows up as a failure |
 | 2026-11-29 | Drill 2 (leaked classical key) is not a CLI command | It needs the owner's own EVM address and window; it stays in `scripts/live-check.ts` and the web app |
 | 2026-11-29 | The QoreX hint says `pnpm seesign` in this repository, not `npx seesign` | The CLI is not on npm, so `npx seesign` outside the repository would run whatever npm package has that name |
+| 2026-11-29 | The Attack Lab runs on a public demo wallet whose owner key the backend holds; that key signs only fixed drill sentences | Anyone can run every drill with one click and no setup. The fixed sentences cannot move funds anywhere but to the demo account's own address |
+| 2026-11-29 | Drill 2 uses a bait account whose secp256k1 key is published, with its own window scoped to the bait wallet | The stolen classical key really can send transactions; the wallet still refuses (`PayeeNotAllowed`, `BadPqcSignature`). Its ML-DSA-87 key stays private |
+| 2026-11-29 | In drill 1 the attacker's address is already in the book as @bob | An address outside the book is refused even earlier (`PayeeNotAllowed`); with @bob, only the signature can stop the tampered call |
+| 2026-11-29 | The demo wallet's @alice is the demo account itself | Drill 1's honest transfers stay recoverable instead of leaving the demo |
+| 2026-11-29 | The relayer signs again with the next nonce when another instance took its nonce, and answers "pending" after its receipt wait | Several serverless instances share one account; a request must end inside the function's time limit |
+| 2026-11-29 | Vercel gets a prebuilt Build Output (static app + one esbuild-bundled Node function), deployed with `vercel deploy --prebuilt` | The workspace TypeScript (with `.ts` imports) is bundled once, the same way locally and in CI |
+| 2026-11-29 | The owner runs the Vercel login and the key upload | They use the owner's account and send testnet secrets to Vercel; `web/scripts/vercel-env.sh` never prints them |
+
