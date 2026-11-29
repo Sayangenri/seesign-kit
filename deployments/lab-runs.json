@@ -40,9 +40,39 @@
     {
       "step": "demo wallet: SET_LIMIT 1,000 fUSD per day (signed, relayed)",
       "tx": "0xda5e0adf2cdd1db8c7630fad876c0e3d4989aad0a355e194b801fa1a133a366a"
+    },
+    {
+      "step": "faucet claim to the demo wallet: 100 QOR (usable) and fest tokens as bank coins (unusable by a contract)",
+      "tx": "2FA0B27E2922DED8EA7C3350D37F0A0011D87F3EF1A13A75A596F361695CBC72"
+    },
+    {
+      "step": "faucet claim to the demo account: 100 QOR and 1,000 fUSD as bank coins",
+      "tx": "C8C313829F5588CE04972A3D8086FB875CCEE6EF258E2507BE28448C37908319"
+    },
+    {
+      "step": "lab-fund: MsgConvertCoin turns the demo account's 1,000 fUSD coins into ERC-20 fUSD in the demo wallet",
+      "tx": "E9BD0519099F3F4B3AFF529F2C3151EE35B7ACCC5F40CECBF29DC36346310985"
     }
   ],
   "rows": [
+    {
+      "step": "drill 1: the screen shows TRANSFER 5.00 fUSD to @alice; the hacked call sends 500.00 fUSD to @bob with that signature",
+      "expect": "BadPqcSignature",
+      "observed": "reverted BadPqcSignature",
+      "tx": "0xd8e4b3272a268ae3947ef413128d3ea335ad55f843bf0d54d64b51836f63002b"
+    },
+    {
+      "step": "drill 1: the call that was shown, with the same signature",
+      "expect": "success",
+      "observed": "success: @alice received exactly 5 fUSD, @bob nothing",
+      "tx": "0x0a74726af73f1ce74e500bd4ac8589bf162409ba1a0f49d5cc9e1862a8755f1b"
+    },
+    {
+      "step": "bonus: replay the exact call of that transfer",
+      "expect": "BadNonce",
+      "observed": "reverted BadNonce",
+      "tx": "0x1647035e8a686a8bc7a53135f60e81a2b3a84ffaa31d9858689aa6664770db0b"
+    },
     {
       "step": "drill 2: the published bait key moves all QOR to the attacker",
       "expect": "refused",

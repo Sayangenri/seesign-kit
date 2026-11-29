@@ -106,11 +106,9 @@ Submission deadline: **2 December 2026, 23:59 UTC**.
     - the Attack Lab backend in the relayer;
     - the demo and bait accounts, set up on chain;
     - the Vercel build (static app + one Node function), checked locally with a real drill.
-  - **Run from the browser:** drills 2 and 3, the three bonus drills, and a send signed on the Sign screen with a CLI signature.
+  - **Run from the browser:** every drill. Drill 1 used the brief's amounts: 5.00 fUSD shown, 500.00 fUSD sent, refused with `BadPqcSignature`, then the shown call went through. Also drills 2 and 3, the three bonus drills (a true replay of drill 1's transfer), a send signed on the Sign screen with a CLI signature, and the owner's own QoreX 0.4.5 signatures on the Wallet page.
   - **Tests:** relayer 38, web 6, all in CI with the production build.
-  - **Waiting on the owner:**
-    - fUSD for the demo wallet (drill 1 needs 500 or more);
-    - a Vercel login, `vercel link` and the env script, before the deploy.
+  - **Waiting on the owner:** the go-ahead for the Vercel deploy (on hold at the owner's request), then a Vercel login, `vercel link` and the env script.
 - QCAI Stage 2: on the final contracts, after Phase 8 (target 80 or more).
 
 ## Blocked
@@ -179,4 +177,6 @@ Submission deadline: **2 December 2026, 23:59 UTC**.
 | 2026-11-29 | The relayer signs again with the next nonce when another instance took its nonce, and answers "pending" after its receipt wait | Several serverless instances share one account; a request must end inside the function's time limit |
 | 2026-11-29 | Vercel gets a prebuilt Build Output (static app + one esbuild-bundled Node function), deployed with `vercel deploy --prebuilt` | The workspace TypeScript (with `.ts` imports) is bundled once, the same way locally and in CI |
 | 2026-11-29 | The owner runs the Vercel login and the key upload | They use the owner's account and send testnet secrets to Vercel; `web/scripts/vercel-env.sh` never prints them |
+| 2026-11-29 | Fest tokens reach a SeeSign wallet through `MsgConvertCoin`, signed by an ordinary account, never by a bank send to the wallet | The faucet pays bank coins (`erc20:0x…`); a contract can only use the ERC-20 form and cannot sign the conversion. `lab-fund` converts the demo account's coins straight into the demo wallet |
+| 2026-11-29 | API responses carry `cache-control: no-store` | A cached lab state showed the demo wallet empty after it was funded |
 

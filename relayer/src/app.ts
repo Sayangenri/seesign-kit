@@ -44,6 +44,11 @@ export function createApp(relayer: Relayer, cfg: RelayerConfig, opts: { now?: ()
   const app = new Hono().basePath(opts.basePath ?? "/");
   app.use("*", cors({ origin: cfg.corsOrigins === "*" ? "*" : cfg.corsOrigins, allowMethods: ["GET", "POST", "OPTIONS"], allowHeaders: ["content-type"] }));
   app.use("*", bodyLimit({ maxSize: 64 * 1024, onError: (c) => c.json({ error: "TOO_LARGE", message: "request body over 64 KB" }, 413) }));
+  // Chain state changes every block: no browser or CDN may serve an old answer.
+  app.use("*", async (c, next) => {
+    await next();
+    c.header("cache-control", "no-store");
+  });
 
   const limited = (c: Context, limiter: RateLimiter, what: string) => {
     const ip = clientIp(c);

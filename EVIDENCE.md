@@ -220,11 +220,17 @@ Setup transactions:
 | demo wallet: finalize @alice after the timelock | [`0x40f85aae…17d4`](https://explore.qore.network/tx/0x40f85aaee55a6a5a13a8aa3ddd7dd19b00eca0f782d128e61c9136d5f2a717d4) |
 | demo wallet: finalize @bob after the timelock | [`0x517429f5…bd53`](https://explore.qore.network/tx/0x517429f5c8701701e33c9ccfbe6823b234355e998b11c5ed93de6f9fc6b9bd53) |
 | demo wallet: SET_LIMIT 1,000 fUSD per day (signed, relayed) | [`0xda5e0adf…366a`](https://explore.qore.network/tx/0xda5e0adf2cdd1db8c7630fad876c0e3d4989aad0a355e194b801fa1a133a366a) |
+| faucet claim to the demo wallet: 100 QOR (usable) and fest tokens as bank coins (unusable by a contract) | [`2FA0B27E…BC72`](https://explore.qore.network/tx/2FA0B27E2922DED8EA7C3350D37F0A0011D87F3EF1A13A75A596F361695CBC72) |
+| faucet claim to the demo account: 100 QOR and 1,000 fUSD as bank coins | [`C8C31382…8319`](https://explore.qore.network/tx/C8C313829F5588CE04972A3D8086FB875CCEE6EF258E2507BE28448C37908319) |
+| lab-fund: MsgConvertCoin turns the demo account's 1,000 fUSD coins into ERC-20 fUSD in the demo wallet | [`E9BD0519…0985`](https://explore.qore.network/tx/E9BD0519099F3F4B3AFF529F2C3151EE35B7ACCC5F40CECBF29DC36346310985) |
 
 Drills run from the web app against diana, then through the built Vercel function:
 
 | Step | Result | Transaction |
 |---|---|---|
+| drill 1: the screen shows TRANSFER 5.00 fUSD to @alice; the hacked call sends 500.00 fUSD to @bob with that signature | reverted BadPqcSignature | [`0xd8e4b327…002b`](https://explore.qore.network/tx/0xd8e4b3272a268ae3947ef413128d3ea335ad55f843bf0d54d64b51836f63002b) |
+| drill 1: the call that was shown, with the same signature | success: @alice received exactly 5 fUSD, @bob nothing | [`0x0a74726a…5f1b`](https://explore.qore.network/tx/0x0a74726af73f1ce74e500bd4ac8589bf162409ba1a0f49d5cc9e1862a8755f1b) |
+| bonus: replay the exact call of that transfer | reverted BadNonce | [`0x1647035e…db0b`](https://explore.qore.network/tx/0x1647035e8a686a8bc7a53135f60e81a2b3a84ffaa31d9858689aa6664770db0b) |
 | drill 2: the published bait key moves all QOR to the attacker | reverted PayeeNotAllowed (sent from the bait's own address) | [`0x14a3dcc9…8b80`](https://explore.qore.network/tx/0x14a3dcc9718127bc468f8becf0f31d5a18674a07c0706565f721922ce5c18b80) |
 | drill 2: the published bait key adds the attacker as a payee | reverted BadPqcSignature (sent from the bait's own address) | [`0xe825c128…f51e`](https://explore.qore.network/tx/0xe825c12816ab7cd999821aef0af700b554c0658a00ed1fef7020f6e7a291f51e) |
 | drill 3: ADD_PAYEE @alice-new with a lookalike of @alice, signed | reverted Lookalike | [`0x3abb6ee6…b8a8`](https://explore.qore.network/tx/0x3abb6ee60ea5c490cc57d7f2fed8c1374d0343afd13514e6e240f5ffbd7ab8a8) |
@@ -235,6 +241,15 @@ Drills run from the web app against diana, then through the built Vercel functio
 | bonus clean-up: CANCEL_ADD @temp-f92bf4 (signed) | success | [`0xc2141e2e…8209`](https://explore.qore.network/tx/0xc2141e2ec5c67fc1db473d2fac5d81077987743b23a02de8538a7a08c7c28209) |
 | Wallet page: send 0.01 QOR to @alice, signed in a terminal with the CLI, checked against the owner's key | success | [`0x44197d2b…12a2`](https://explore.qore.network/tx/0x44197d2b4d510342a5934d738a8fcddd247dd8ec1a755d020bc59726168212a2) |
 | drill 3 through the built Vercel function bundle | reverted Lookalike | [`0xdcd8dbb5…545d`](https://explore.qore.network/tx/0xdcd8dbb510d4eaf23b0de59bfe9168e52ef36f5ac8b1f502a3aba6f44634545d) |
+
+**Fest tokens and contract wallets.** The faucet pays fest tokens as bank coins
+(denoms like `erc20:0x97143B…`, the bank-side twin of each ERC-20 token pair). A
+SeeSign wallet is a contract: it holds and moves only the ERC-20 form, and it
+cannot sign the Cosmos `MsgConvertCoin` that converts coins. The first claim,
+pasted to the demo wallet's own address, left 1,000 fUSD there in a form the wallet
+cannot use. The second claim went to the demo account, an ordinary account, and
+`pnpm --filter @seesign/relayer lab-fund` converted it straight into the wallet.
+The Wallet page now says this next to the deposit address.
 
 After drill 2, the bait wallet still held exactly 1 QOR. Both attempts were sent
 from the bait's own address (`cast tx … from`) and reverted.

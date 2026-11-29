@@ -30,6 +30,7 @@ async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Pr
   try {
     res = await fetch(`/api${path}`, {
       method,
+      cache: "no-store",
       headers: body === undefined ? undefined : { "content-type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
