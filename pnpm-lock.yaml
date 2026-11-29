@@ -6,7 +6,39 @@ settings:
 
 importers:
 
-  .: {}
+  .:
+    devDependencies:
+      seesign:
+        specifier: workspace:*
+        version: link:cli
+
+  cli:
+    dependencies:
+      '@cosmjs/stargate':
+        specifier: ^0.39.0
+        version: 0.39.0
+      '@qorechain/sdk':
+        specifier: 0.14.0
+        version: 0.14.0(viem@2.58.8(typescript@7.0.2))
+      '@seesign/kit':
+        specifier: workspace:*
+        version: link:../sdk
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+      viem:
+        specifier: ^2.58.8
+        version: 2.58.8(typescript@7.0.2)
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.11
+        version: 26.6.11
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))
 
   relayer:
     dependencies:

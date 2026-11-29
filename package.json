@@ -7,6 +7,10 @@
   "scripts": {
     "vectors": "pnpm --filter @seesign/kit run vectors",
     "test": "pnpm -r run test",
-    "typecheck": "pnpm -r run typecheck"
+    "typecheck": "pnpm -r run typecheck",
+    "seesign": "seesign"
+  },
+  "devDependencies": {
+    "seesign": "workspace:*"
   }
 }

@@ -4,6 +4,7 @@ packages:
   - sdk
   - scripts
   - relayer
+  - cli
 
 allowBuilds:
   esbuild: true

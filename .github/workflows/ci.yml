@@ -27,6 +27,8 @@ jobs:
         run: pnpm --filter @seesign/kit test
       - name: Relayer tests
         run: pnpm --filter @seesign/relayer test
+      - name: CLI tests (real ML-DSA-87 signatures, fake chain and relayer)
+        run: pnpm --filter seesign test
       - name: Typecheck
         run: pnpm -r run typecheck
 
