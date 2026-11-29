@@ -43,6 +43,7 @@ Checked with `npx @qorechain/qore-cli pq status <hash> --network testnet`.
 | [`AF61CF46…F682`](https://explore.qore.network/tx/AF61CF46940405C9C3CF04CA5A9F20933862B89AEF04F2B97AC9828EF662F682) | account B | opens a scoped EVM window | `tier: pqc`, `verified: true` |
 | [`119105B8…457D`](https://explore.qore.network/tx/119105B8E405BE4F86D5C7134ED89D2055D88D1433AB74CA3BD34BC9C0D3457D) | relayer | registers its ML-DSA-87 key with proof of possession | key registered |
 | [`14CB188E…1ADA`](https://explore.qore.network/tx/14CB188EA69F93D768530B926550D11792A873043097C4EB16B277A34C341ADA) | relayer | opens its EVM window, scoped to the factory alone | hybrid-signed (`MsgOpenEVMWindow`) |
+| [`9071832B…C5B4`](https://explore.qore.network/tx/9071832B2C32B83C8C5FD7D63CFA1A8D93887DFEC70D81B733DB11C84DD5C5B4) | relayer | renews that window (before the CLI run) | `PQCHybridSignature` extension, algorithm 1, accepted (code 0) |
 
 EVM transactions carry only a secp256k1 signature (`qore-cli` reports
 `tier: classical`, `reason: evm_lane`, for example on
@@ -153,3 +154,27 @@ Relayer `0xcDa3F1Eef1b724aF1D9f7bb2eF23dA2d0D15BD8C` (`qor1ek3lrmh3kuj278vl0wew7
 | ✅ finalise @carol before the timelock: refused, nothing sent | 422 Timelocked | 422 | WOULD_REVERT Timelocked | - |
 | ✅ the same as a drill: on chain, reverted | reverted Timelocked | 200 | reverted Timelocked | [0x209e8633…](https://explore.qore.network/tx/0x209e86337da9c89cec6f2325837362e2f5c2a33c00481381117e0836b4b6bd13) |
 | ✅ a wallet the factory did not create | 404 | 404 | UNKNOWN_WALLET | - |
+
+## CLI (Phase 6)
+
+The `seesign` CLI ([`cli/`](cli/)) on diana on 29 November, 03:28 to 03:31
+UTC: **12/12 steps behaved as expected.** It signed with account B's testnet
+key, given through environment variables and never printed. It worked on
+account B's wallet `0xC958A93fbe841bA1Dbc9927BCB6370E2CF55f571` through the
+local relayer. Full terminal output is in
+[`deployments/cli-live.md`](deployments/cli-live.md).
+
+| Step | Result | Transaction |
+|---|---|---|
+| `verify` the real QoreX 0.4.5 signature from the spike against the owner's key, read from `pqcKeyStatus` | `VALID` | - |
+| `submit transfer 0.01 QOR --to @alice` | success | [`0xdede203f…`](https://explore.qore.network/tx/0xdede203fec4ebca704ee4071bf9bbe6b365798bde051592dc2777456107a5ad2) |
+| Drill 1: signed 0.01 QOR, sent 0.5 QOR (`--tamper-amount 0.5 --drill`) | reverted `BadPqcSignature` | [`0x2aac7002…`](https://explore.qore.network/tx/0x2aac7002858225804cd12909931d7b89261ead88fb6093cdd80546fb90fb3cf4) |
+| `finalize @carol` after the timelock | success | [`0x1bad5071…`](https://explore.qore.network/tx/0x1bad50719fcbde5a69370a35b363ae52b50f46a64cd63d0457830d2e6451728e) |
+| Drill 1 with another recipient, without `--drill` | refused before sending (`BadPqcSignature`) | - |
+| Replay of nonce 7 (`--nonce 7 --drill`) | reverted `BadNonce` | [`0x0fa213e9…`](https://explore.qore.network/tx/0x0fa213e9ea028ff5e47daae6a7463432a3f19dc8c13bc7f1335fbbb4078fa99c) |
+| `prepare`, then `sign`, then `verify` against account B's key | `VALID`; `INVALID` against another account | - |
+| `create-wallet` for the owner | the existing demo wallet, not created again | - |
+
+Afterwards the wallet held 0.01 QOR less (1.09 to 1.08), and its nonce had
+moved by one (7 to 8). Only the honest transfer moved funds or used a nonce.
+

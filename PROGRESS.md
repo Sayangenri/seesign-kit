@@ -81,9 +81,27 @@ Submission deadline: **2 December 2026, 23:59 UTC**.
   `/health`. 21 unit tests; live on diana over HTTP, 8/8 checks passed. It
   created the owner's demo wallet `0xDc1143d8DaE88e5F531fcFb5cE0CBE642DdBFd51`.
 
+- **Phase 6, the CLI signer (29 Nov):** `seesign` in `cli/`.
+  - `sign` signs only well-formed QCS-1 sentences for diana. It shows the
+    sentence first, asks before signing, and prints a 4,627-byte ML-DSA-87
+    signature.
+  - `verify` checks a signature against the account's key from
+    `pqcKeyStatus`.
+  - `prepare`, `submit`, `finalize`, `wallet` and `create-wallet` go through
+    the relayer.
+  - `submit` runs the drills: `--tamper-amount`, `--tamper-to`, `--nonce` and
+    lookalike payees, with `--drill` to put the refusal on chain.
+  - The testnet key comes from environment variables or a mode-600 key file
+    that git cannot commit. A warning never to use a real mnemonic prints
+    whenever a key is loaded.
+  - 30 tests, in CI. Live on diana: 12/12 steps behaved as expected (honest
+    transfer, drill 1 on chain, refused before sending, replay, finalize, the
+    real QoreX signature verified against the chain).
+
 ## In progress
 
-- Waiting for the owner's go-ahead to start Phase 6 (the CLI signer).
+- Waiting for the owner's go-ahead to start Phase 7 (the web app and the
+  Attack Lab).
 - QCAI Stage 2: on the final contracts, after Phase 8 (target 80 or more).
 
 ## Blocked
@@ -138,3 +156,10 @@ Submission deadline: **2 December 2026, 23:59 UTC**.
 | 2026-11-29 | The relayer simulates every call and sends a failing one only as an explicit drill with an expected drill error | No gas is wasted on refusals, yet the Attack Lab can still put each refusal on chain with a hash |
 | 2026-11-29 | Window renewals have a 120-block cooldown | Caps the relayer's spending whatever the traffic; per-client rate limits are in memory only |
 | 2026-11-29 | One wallet per owner through the relayer (`POST /wallets` returns the existing one) | Stops wallet spam; owners can still create more through the factory directly |
+| 2026-11-29 | The CLI loads its key from `SEESIGN_MNEMONIC` (throwaway testnet phrase), then `SEESIGN_PRIVATE_KEY` + `SEESIGN_PQC_RECOVERY_CODE`, then a key file | Environment variables or a local file, as the brief asks. The phrase option signs for a QoreX test account; the key file needs no shell setup |
+| 2026-11-29 | The CLI refuses a key file that git would commit, and writes its own outside the repository (`~/.config/seesign/key.json`, mode 600) | "No secrets in git", enforced by the tool rather than only by `.gitignore` |
+| 2026-11-29 | `sign` signs only QCS-1 sentences for diana; `verify` accepts any text | A signer that signs anything is a blind-signing tool. Verifying free text lets the CLI check QoreX signatures such as the spike's |
+| 2026-11-29 | The CLI checks the RPC's chain id (9800) before every chain read | Testnet only: a mis-set RPC cannot point it at another chain |
+| 2026-11-29 | `submit` exits 0 only when the outcome is the expected one: success for an honest call, the expected wallet error for a drill | Drills can be scripted, and an accepted tampered call shows up as a failure |
+| 2026-11-29 | Drill 2 (leaked classical key) is not a CLI command | It needs the owner's own EVM address and window; it stays in `scripts/live-check.ts` and the web app |
+| 2026-11-29 | The QoreX hint says `pnpm seesign` in this repository, not `npx seesign` | The CLI is not on npm, so `npx seesign` outside the repository would run whatever npm package has that name |

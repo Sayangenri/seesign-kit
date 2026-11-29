@@ -15,8 +15,8 @@ track. Testnet only: `qorechain-diana`, EVM chain id 9800.
 spike on diana ([spike/RESULTS.md](spike/RESULTS.md)), the QCS-1 spec
 ([SPEC.md](SPEC.md)) with its [conformance vectors](test-vectors/), the
 contracts ([contracts/](contracts/)), the test suites, the live check on
-diana ([EVIDENCE.md](EVIDENCE.md)), the SDK ([sdk/](sdk/)) and the relayer
-([relayer/](relayer/)).
+diana ([EVIDENCE.md](EVIDENCE.md)), the SDK ([sdk/](sdk/)), the relayer
+([relayer/](relayer/)) and the CLI signer ([cli/](cli/)).
 
 **Audit:** QCAI Stage 1 scored 78/100 (Ethereum (EVM/Solidity) setting); every
 finding is answered with a regression test in [docs/AUDIT.md](docs/AUDIT.md).
@@ -30,7 +30,8 @@ Stage 2 runs on the final contracts.
 | B: real ML-DSA-87 | Foundry with FFI: a real FIPS 204 verifier behind `pqcVerify`, real signatures for every flow, and a real QoreX 0.4.5 signature | 7 tests |
 | B: differential | The TypeScript and Solidity renderers on random inputs, byte for byte | 2,000 cases per CI run (17,000 checked, no mismatch) |
 | TypeScript | The SDK ([sdk/](sdk/)): every QCS-1 vector, 5,000-case seeded fuzz, SPEC.md examples, encoders, QoreX signing, `prepare`, the real QoreX signature | 137 tests |
-| C: live | The happy path and every drill as real transactions on qorechain-diana, real precompiles, real ML-DSA-87 | 24/24 steps passed; 6/6 on-chain sentences matched the TypeScript renderer ([EVIDENCE.md](EVIDENCE.md)) |
+| CLI | The `seesign` signer ([cli/](cli/)): input rules, key loading and the git guard, `sign` and `verify` (including the real QoreX signature), `submit` with every drill, against a fake chain and relayer | 30 tests |
+| C: live | The happy path and every drill as real transactions on qorechain-diana, real precompiles, real ML-DSA-87 | 24/24 steps passed; 6/6 on-chain sentences matched the TypeScript renderer; relayer 8/8; CLI 12/12 ([EVIDENCE.md](EVIDENCE.md)) |
 
 Coverage of the contracts (`forge coverage`, Layer A):
 
@@ -49,7 +50,8 @@ factory wallet).
 cd contracts && ./install-deps.sh
 forge test                          # Layer A
 FOUNDRY_PROFILE=ffi forge test -vv  # Layer B: real ML-DSA-87 and the differential test (needs pnpm install)
-pnpm install && pnpm test           # TypeScript
+pnpm install && pnpm test           # TypeScript: SDK, relayer and CLI
+pnpm seesign --help                 # the CLI signer (testnet keys only)
 ```
 
 Licence: [MIT](LICENSE).
