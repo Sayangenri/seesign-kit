@@ -11,10 +11,13 @@
   "scripts": {
     "test": "vitest run",
     "vectors": "tsx scripts/gen-vectors.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "abi": "tsx scripts/gen-abi.ts",
+    "smoke": "tsx scripts/smoke.ts"
   },
   "dependencies": {
     "@noble/post-quantum": "^0.7.1",
+    "@scure/base": "^2.4.0",
     "viem": "^2.58.8"
   },
   "devDependencies": {

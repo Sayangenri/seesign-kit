@@ -28,7 +28,7 @@ Stage 2 runs on the final contracts.
 | A: logic | Foundry, precompile stand-ins etched at `0x…0a01` / `0x…0a02`: every action and revert path, the three drills, renderer fuzz, wallet invariants, all QCS-1 vectors | 138 tests (fuzz 512 runs, invariants 128 × 48 calls) |
 | B: real ML-DSA-87 | Foundry with FFI: a real FIPS 204 verifier behind `pqcVerify`, real signatures for every flow, and a real QoreX 0.4.5 signature | 7 tests |
 | B: differential | The TypeScript and Solidity renderers on random inputs, byte for byte | 2,000 cases per CI run (17,000 checked, no mismatch) |
-| TypeScript | QCS-1 reference renderer: every vector, 5,000-case seeded fuzz, SPEC.md examples | 83 tests |
+| TypeScript | The SDK ([sdk/](sdk/)): every QCS-1 vector, 5,000-case seeded fuzz, SPEC.md examples, encoders, QoreX signing, `prepare`, the real QoreX signature | 137 tests |
 | C: live | The happy path and every drill as real transactions on qorechain-diana, real precompiles, real ML-DSA-87 | 24/24 steps passed; 6/6 on-chain sentences matched the TypeScript renderer ([EVIDENCE.md](EVIDENCE.md)) |
 
 Coverage of the contracts (`forge coverage`, Layer A):

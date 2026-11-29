@@ -51,6 +51,8 @@ jobs:
       - name: Build and sizes
         run: forge build --sizes
         working-directory: contracts
+      - name: The SDK's ABIs match the contracts
+        run: pnpm --filter @seesign/kit abi --check
       - name: Layer A (mocked precompiles, fuzz, invariants, conformance vectors)
         run: forge test
         working-directory: contracts

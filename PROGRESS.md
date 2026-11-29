@@ -64,9 +64,19 @@ Submission deadline: **2 December 2026, 23:59 UTC**.
   - CI: `.github/workflows/ci.yml` runs Layers A and B and the TypeScript
     suite on every push; green on GitHub.
 
+- **Phase 4, the SDK (29 Nov):** `@seesign/kit` in `sdk/`. `renderIntent`,
+  `messageToSign`, `signWithQoreX` (capability, network and account checks;
+  a missing `signArbitrary` points to the CLI signer), encoders for every
+  wallet and factory function, generated ABIs (CI checks they match the
+  contracts), diana constants (checked against `deployments/diana.json`),
+  local ML-DSA-87 verification, and `prepare()`, which refuses to continue
+  unless the TypeScript sentence equals the deployed contract's own sentence.
+  137 tests; a read-only smoke check against the live wallet passes.
+
 ## In progress
 
-- Waiting for the owner's go-ahead to start Phase 4 (the SDK).
+- Waiting for the owner's go-ahead to start Phase 5 (the relayer). The relayer
+  needs its own faucet-funded testnet account.
 - QCAI Stage 2: on the final contracts, after Phase 8 (target 80 or more).
 
 ## Blocked
@@ -114,3 +124,6 @@ Submission deadline: **2 December 2026, 23:59 UTC**.
 | 2026-11-28 | Live-check payees are the owner's two QoreX accounts | Test transfers come back to the owner instead of being burned |
 | 2026-11-29 | Scripts retry slow RPC answers and sign each transaction before broadcasting it | The first live run died on a public-RPC timeout; signing first makes a retried broadcast idempotent (same hash) |
 | 2026-11-29 | A live-check run moves what an earlier run left behind into its new wallet with a signed UPGRADE | Reuses the funds instead of stranding them, and shows UPGRADE live |
+| 2026-11-29 | `prepare()` reads the contract's `preview*` sentence and refuses to sign on any difference from the TypeScript renderer | Two independent renderers must agree before the user is asked to sign: the differential test, live in the browser |
+| 2026-11-29 | The SDK defines its own QoreX types instead of using `@qorechain/qorex-types` | That package types `signArbitrary` as `Promise<never>`, which is out of date |
+| 2026-11-29 | The SDK is browser-safe (no Node `Buffer`; bech32 from `@scure/base`) | The web app imports it directly |
