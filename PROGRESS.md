@@ -55,10 +55,14 @@ Submission deadline: **2 December 2026, 23:59 UTC**.
     QoreX 0.4.5 signature from the spike passes the same check. The
     TypeScript-vs-Solidity differential test: 2,000 random cases per run,
     17,000 checked across seeds with no mismatch.
-  - Layer C: contracts deployed to diana (`deployments/diana.json`);
-    `scripts/live-check.ts` runs the happy path and every drill as real
-    transactions (see EVIDENCE.md).
-  - CI: `.github/workflows/ci.yml` runs all of it on every push.
+  - Layer C: contracts deployed to diana (`deployments/diana.json`).
+    `scripts/live-check.ts` (29 Nov, 02:37 to 02:44 UTC): **24/24 steps
+    passed**, drills 1 to 3 and the bonus drills as real transactions, and
+    6/6 sentences the contract wrote on chain matched the TypeScript
+    renderer. A wallet created through a window scoped to the factory proved
+    internal CREATE works under a scoped window. Hashes in EVIDENCE.md.
+  - CI: `.github/workflows/ci.yml` runs Layers A and B and the TypeScript
+    suite on every push; green on GitHub.
 
 ## In progress
 
@@ -108,3 +112,5 @@ Submission deadline: **2 December 2026, 23:59 UTC**.
 | 2026-11-28 | The differential test batches: Solidity writes every case to a file, one FFI call checks them all in TypeScript | 2,000 cases in about 3 seconds instead of one process per case |
 | 2026-11-28 | The scripted live check uses account B as wallet owner and submitter | B has its own registered, possession-proven ML-DSA-87 key, so every drill runs unattended with real signatures; the owner's QoreX wallet is used in the web app and the Attack Lab |
 | 2026-11-28 | Live-check payees are the owner's two QoreX accounts | Test transfers come back to the owner instead of being burned |
+| 2026-11-29 | Scripts retry slow RPC answers and sign each transaction before broadcasting it | The first live run died on a public-RPC timeout; signing first makes a retried broadcast idempotent (same hash) |
+| 2026-11-29 | A live-check run moves what an earlier run left behind into its new wallet with a signed UPGRADE | Reuses the funds instead of stranding them, and shows UPGRADE live |

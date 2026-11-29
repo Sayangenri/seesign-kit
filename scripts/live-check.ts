@@ -24,6 +24,7 @@ import {
   openWindow,
   publicClient,
   readJson,
+  retry,
   send,
   signSentence,
   simulate,
@@ -70,10 +71,12 @@ let liveSentencesMatched = 0;
 // ---- helpers ----------------------------------------------------------------------------
 
 const read = <T>(address: Address, abi: Abi, functionName: string, args: unknown[] = []) =>
-  publicClient.readContract({ address, abi, functionName, args }) as Promise<T>;
+  retry(() => publicClient.readContract({ address, abi, functionName, args }) as Promise<T>);
+
+const balance = (address: Address) => retry(() => publicClient.getBalance({ address }));
 
 async function block() {
-  return publicClient.getBlockNumber();
+  return retry(() => publicClient.getBlockNumber());
 }
 
 /** Compares the contract's sentence with the TypeScript renderer's. */
@@ -107,6 +110,7 @@ const startedAt = new Date().toISOString();
 // A. Setup: a window scoped to the factory and escrow, then a wallet for B.
 const w1 = await openWindow(acc, { blocks: 600, txs: 3, maxUqor: 1_600_000n, targets: [FACTORY, ESCROW] });
 console.log(`window scoped to [factory, escrow]: ${w1.hash}`);
+const earlier = await read<Address[]>(FACTORY, F.abi, "walletsOf", [ME]);
 await step("create a wallet (factory, scoped window)", "success", FACTORY, encode({ abi: F.abi, functionName: "createWallet", args: [ME] }), {
   note: "internal CREATE under a window scoped to the factory",
 });
@@ -116,26 +120,50 @@ console.log(`wallet ${WALLET}`);
 
 const w2 = await openWindow(acc, { blocks: 3000, txs: 40, maxUqor: 7_500_000n, targets: [FACTORY, WALLET, ESCROW] });
 console.log(`window scoped to [factory, wallet, escrow]: ${w2.hash}\n`);
-await step("fund the wallet with 1.2 QOR", "success", WALLET, "0x", { value: parseEther("1.2"), gas: 100_000n });
 
 const QOR = { address: "0x0000000000000000000000000000000000000000", symbol: "QOR", decimals: 18 };
 const NATIVE: Address = "0x0000000000000000000000000000000000000000";
 
-async function signed(
+/** A signed action on `wallet`: read its sentence from the contract, check it against
+ * the TypeScript renderer, sign it with ML-DSA-87, submit it through the factory. */
+async function signedOn(
+  wallet: Address,
   name: string,
   expect: string,
   preview: { fn: string; args: unknown[] },
   call: { fn: string; args: (nonce: bigint, expiry: bigint, sig: Hex) => unknown[] },
   intent: Intent | null,
-  opts: { expiry?: bigint; sigOverride?: Hex; note?: string } = {},
+  opts: { expiry?: bigint; note?: string } = {},
 ) {
-  const nonce = await read<bigint>(WALLET, W.abi, "nonce");
+  const nonce = await read<bigint>(wallet, W.abi, "nonce");
   const expiry = opts.expiry ?? (await block()) + 300n;
-  const sentence = await read<Hex>(WALLET, W.abi, preview.fn, [...preview.args, nonce, expiry]);
-  if (intent) crossCheck(sentence, WALLET, nonce, expiry, intent);
-  const sig = opts.sigOverride ?? signSentence(acc, sentence);
-  const inner = encode({ abi: W.abi, functionName: call.fn, args: call.args(nonce, expiry, sig) });
-  return step(name, expect, FACTORY, relay(WALLET, inner), { note: opts.note });
+  const sentence = await read<Hex>(wallet, W.abi, preview.fn, [...preview.args, nonce, expiry]);
+  if (intent) crossCheck(sentence, wallet, nonce, expiry, intent);
+  const inner = encode({ abi: W.abi, functionName: call.fn, args: call.args(nonce, expiry, signSentence(acc, sentence)) });
+  return step(name, expect, FACTORY, relay(wallet, inner), { note: opts.note });
+}
+
+const signed = (...a: Parameters<typeof signedOn> extends [Address, ...infer R] ? R : never) => signedOn(WALLET, ...a);
+
+// UPGRADE: what an earlier run left in its wallet moves into the new one, signed and relayed.
+let upgraded = false;
+for (const old of earlier) {
+  const left = await balance(old);
+  if (left === 0n) continue;
+  const before = await balance(WALLET);
+  await signedOn(getAddress(old), "UPGRADE: move an earlier wallet's funds into the new one (signed, relayed)", "success",
+    { fn: "previewUpgrade", args: [WALLET] },
+    { fn: "upgrade", args: (n, e, s) => [WALLET, n, e, s] },
+    { action: "UPGRADE", newWallet: WALLET },
+    { note: `from ${getAddress(old)}` });
+  const got = (await balance(WALLET)) - before;
+  rows.push({ step: "the new wallet received everything the earlier one held", expect: left.toString(), observed: got.toString(), status: "check", pass: got === left });
+  upgraded = true;
+}
+const FUNDING = parseEther("1.2");
+const have = await balance(WALLET);
+if (have < FUNDING) {
+  await step(`fund the wallet with ${Number(FUNDING - have) / 1e18} QOR`, "success", WALLET, "0x", { value: FUNDING - have, gas: 100_000n });
 }
 
 // B. Rules, signed with ML-DSA-87 and relayed through the factory.
@@ -189,7 +217,13 @@ await signed("bonus: an expired intent (expiry one block ago)", "Expired",
 // Wait for the timelock (5 minutes on the demo deployment).
 const ready = await read<bigint>(WALLET, W.abi, "readyAt", [BOB]);
 for (;;) {
-  const now = (await publicClient.getBlock()).timestamp;
+  let now: bigint;
+  try {
+    now = (await publicClient.getBlock()).timestamp;
+  } catch {
+    await sleep(5_000); // a slow answer while waiting: ask again
+    continue;
+  }
   if (now >= ready) break;
   console.log(`  timelock: ${ready - now} s left`);
   await sleep(Math.min(30, Number(ready - now) + 3) * 1000);
@@ -202,7 +236,7 @@ await step("finalise @bob after the timelock (relayed)", "success", FACTORY,
   relay(WALLET, encode({ abi: W.abi, functionName: "finalizeAdd", args: [BOB] })));
 
 const AMOUNT = parseEther("0.05");
-const aliceBefore = await publicClient.getBalance({ address: ALICE });
+const aliceBefore = await balance(ALICE);
 let transferCall: Hex = "0x";
 {
   const n = await read<bigint>(WALLET, W.abi, "nonce");
@@ -212,7 +246,7 @@ let transferCall: Hex = "0x";
   transferCall = relay(WALLET, encode({ abi: W.abi, functionName: "transfer", args: [NATIVE, ALICE, AMOUNT, n, e, signSentence(acc, sentence)] }));
   await step("TRANSFER 0.05 QOR to @alice (signed, relayed)", "success", FACTORY, transferCall);
 }
-const aliceGot = (await publicClient.getBalance({ address: ALICE })) - aliceBefore;
+const aliceGot = (await balance(ALICE)) - aliceBefore;
 rows.push({ step: "@alice received exactly 0.05 QOR", expect: AMOUNT.toString(), observed: aliceGot.toString(), status: "check", pass: aliceGot === AMOUNT });
 
 {
@@ -238,10 +272,10 @@ await step("bonus: replay the first transfer", "BadNonce", FACTORY, transferCall
     { note: "sent by the owner's own secp256k1 address" });
 }
 {
-  const before = await publicClient.getBalance({ address: WALLET });
+  const before = await balance(WALLET);
   await step("drill 2: classical key removes @bob (a safety action)", "success", WALLET,
     encode({ abi: W.abi, functionName: "removePayee", args: [BOB] }));
-  const after = await publicClient.getBalance({ address: WALLET });
+  const after = await balance(WALLET);
   rows.push({ step: "drill 2: that classical call moved no funds", expect: before.toString(), observed: after.toString(), status: "check", pass: after === before });
 }
 
@@ -253,17 +287,17 @@ await step("bonus: replay the first transfer", "BadNonce", FACTORY, transferCall
     encode({ abi: E.abi, functionName: "release", args: [e, signSentence(acc, sentence)] }));
 }
 
-{
-  // UPGRADE: migrate everything to a second wallet of the same owner.
+if (!upgraded) {
+  // No earlier wallet to migrate from: show UPGRADE by moving to a second wallet.
   await step("create a second wallet for the same owner", "success", FACTORY, encode({ abi: F.abi, functionName: "createWallet", args: [ME] }));
   const list = await read<Address[]>(FACTORY, F.abi, "walletsOf", [ME]);
   const NEXT = getAddress(list[list.length - 1]!);
-  const left = await publicClient.getBalance({ address: WALLET });
+  const left = await balance(WALLET);
   await signed("UPGRADE: move all funds to the second wallet (signed, relayed)", "success",
     { fn: "previewUpgrade", args: [NEXT] },
     { fn: "upgrade", args: (n, e, s) => [NEXT, n, e, s] },
     { action: "UPGRADE", newWallet: NEXT });
-  const moved = await publicClient.getBalance({ address: NEXT });
+  const moved = await balance(NEXT);
   rows.push({ step: "the second wallet holds what the first held", expect: left.toString(), observed: moved.toString(), status: "check", pass: moved === left, note: NEXT });
 }
 

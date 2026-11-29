@@ -24,10 +24,12 @@ import {
   defineChain,
   encodeFunctionData,
   http,
+  keccak256,
   stringToBytes,
   type Abi,
   type Address,
   type Hex,
+  type TransactionReceipt,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 
@@ -50,7 +52,25 @@ export const diana = defineChain({
   testnet: true,
 });
 
-export const publicClient = createPublicClient({ chain: diana, transport: http(EVM_RPC) });
+/** The public endpoints are rate limited and sometimes slow: long timeouts, more retries. */
+const transport = () => http(EVM_RPC, { timeout: 30_000, retryCount: 5, retryDelay: 1_000 });
+
+export const publicClient = createPublicClient({ chain: diana, transport: transport() });
+
+const TRANSIENT = /time(d)? ?out|took too long|fetch failed|ECONNRESET|ETIMEDOUT|EAI_AGAIN|socket|network|429|502|503|504|rate limit|too many requests/i;
+
+/** Retries `fn` on transient network errors only; anything else (a revert, a refusal) is thrown at once. */
+export async function retry<T>(fn: () => Promise<T>, attempts = 6): Promise<T> {
+  for (let i = 1; ; i++) {
+    try {
+      return await fn();
+    } catch (err) {
+      const text = err instanceof BaseError ? `${err.shortMessage} ${err.details ?? ""}` : String((err as Error)?.message ?? err);
+      if (i >= attempts || !TRANSIENT.test(text)) throw err;
+      await sleep(1_500 * i);
+    }
+  }
+}
 
 function env(name: string): string {
   const v = process.env[name]?.trim();
@@ -70,7 +90,7 @@ export function walletClientFor() {
   return createWalletClient({
     account: privateKeyToAccount(env("SPIKE_PRIVATE_KEY") as Hex),
     chain: diana,
-    transport: http(EVM_RPC),
+    transport: transport(),
   });
 }
 
@@ -102,8 +122,16 @@ async function accountSequence(address: string) {
   return { accountNumber: BigInt(acc.account_number ?? "0"), sequence: BigInt(acc.sequence ?? "0") };
 }
 
-/** Opens (or replaces) the account's EVM window; signed hybrid. Waits until it is live. */
+/** Opens (or replaces) the account's EVM window; signed hybrid. Waits until it is live.
+ * Retried as a whole on a transient error: a second window simply replaces the first. */
 export async function openWindow(
+  acc: UnifiedAccount,
+  opts: { blocks: number; txs: number; maxUqor: bigint; targets?: string[] },
+): Promise<{ hash: string; height: number }> {
+  return retry(() => openWindowOnce(acc, opts), 3);
+}
+
+async function openWindowOnce(
   acc: UnifiedAccount,
   opts: { blocks: number; txs: number; maxUqor: bigint; targets?: string[] },
 ): Promise<{ hash: string; height: number }> {
@@ -127,8 +155,12 @@ export async function openWindow(
     })) as unknown as { transactionHash: string; code: number; height: number; rawLog?: string };
     if (res.code !== 0) throw new Error(`window tx failed with code ${res.code}: ${res.rawLog ?? ""}`);
     for (let i = 0; i < 40; i++) {
-      const w = await fetchEvmWindow({ rest: REST, address: acc.cosmos });
-      if (w.found && w.live && Number(w.openedHeight ?? 0) >= res.height) return { hash: res.transactionHash, height: res.height };
+      try {
+        const w = await fetchEvmWindow({ rest: REST, address: acc.cosmos });
+        if (w.found && w.live && Number(w.openedHeight ?? 0) >= res.height) return { hash: res.transactionHash, height: res.height };
+      } catch {
+        // a slow REST answer: ask again
+      }
       await sleep(1500);
     }
     throw new Error("window did not become live");
@@ -148,28 +180,65 @@ export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Fee cap used everywhere: 2 x base fee. A window must budget gas limit x this cap. */
 export async function fees() {
-  const block = await publicClient.getBlock();
+  const block = await retry(() => publicClient.getBlock());
   const base = block.baseFeePerGas ?? 100_000_000_000n;
-  const price = await publicClient.getGasPrice();
+  const price = await retry(() => publicClient.getGasPrice());
   return { maxFeePerGas: base * 2n, maxPriorityFeePerGas: price > base ? price - base : 1_000_000_000n };
 }
 
 export type Sent = { hash: Hex; status: "success" | "reverted"; gasUsed: bigint; block: bigint; contractAddress?: Address | null };
 
 /** Sends a transaction with an explicit gas limit (no estimation, so a call that is
- * expected to revert still lands on chain with a hash) and waits for the receipt. */
+ * expected to revert still lands on chain with a hash) and waits for the receipt.
+ * The transaction is signed locally first, so its hash is known before broadcast:
+ * a broadcast retried after a timeout can never send it twice. */
 export async function send(tx: { to?: Address; data: Hex; value?: bigint; gas: bigint }): Promise<Sent> {
   const w = walletClientFor();
+  const account = w.account;
   const f = await fees();
-  const hash = await w.sendTransaction({ ...tx, ...f, chain: diana });
-  const r = await publicClient.waitForTransactionReceipt({ hash, timeout: 120_000 });
+  const nonce = await retry(() => publicClient.getTransactionCount({ address: account.address, blockTag: "pending" }));
+  const serialized = await w.signTransaction({
+    account,
+    chain: diana,
+    type: "eip1559",
+    to: tx.to ?? null,
+    data: tx.data,
+    value: tx.value ?? 0n,
+    gas: tx.gas,
+    nonce,
+    ...f,
+  });
+  const hash = keccak256(serialized);
+  await retry(async () => {
+    try {
+      await publicClient.sendRawTransaction({ serializedTransaction: serialized });
+    } catch (err) {
+      const text = err instanceof BaseError ? `${err.shortMessage} ${err.details ?? ""}` : String(err);
+      if (/already known|already in mempool|nonce too low/i.test(text)) return; // an earlier attempt got through
+      throw err;
+    }
+  });
+  const r = await waitForReceipt(hash);
   return { hash, status: r.status, gasUsed: r.gasUsed, block: r.blockNumber, contractAddress: r.contractAddress };
+}
+
+async function waitForReceipt(hash: Hex, timeoutMs = 180_000): Promise<TransactionReceipt> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    try {
+      return await publicClient.getTransactionReceipt({ hash });
+    } catch {
+      // not mined yet, or a slow answer
+    }
+    if (Date.now() > deadline) throw new Error(`no receipt for ${hash} after ${timeoutMs / 1000} s`);
+    await sleep(1_500);
+  }
 }
 
 /** eth_call: the custom error a call would revert with, decoded against `abis`, or null. */
 export async function simulate(from: Address, to: Address, data: Hex, abis: Abi[], value?: bigint): Promise<string | null> {
   try {
-    await publicClient.call({ account: from, to, data, value });
+    await retry(() => publicClient.call({ account: from, to, data, value }));
     return null;
   } catch (err) {
     const raw = findRevertData(err);
@@ -195,7 +264,7 @@ function findRevertData(err: unknown): Hex | undefined {
 }
 
 export async function estimate(from: Address, to: Address | undefined, data: Hex, value?: bigint): Promise<bigint> {
-  const g = await publicClient.estimateGas({ account: from, to, data, value });
+  const g = await retry(() => publicClient.estimateGas({ account: from, to, data, value }));
   return (g * 13n) / 10n;
 }
 
