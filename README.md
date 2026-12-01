@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.png" alt="SeeSign: smart contract wallet" width="220"></p>
+
 # SeeSign Kit
 
 **Sign what you see, with a post-quantum key.** The wallet contract writes the

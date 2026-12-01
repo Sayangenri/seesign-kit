@@ -189,6 +189,10 @@ p {
   color: var(--text);
   letter-spacing: -0.02em;
 }
+.logo-mark {
+  display: block;
+  border-radius: 8px;
+}
 .brand:hover {
   text-decoration: none;
 }

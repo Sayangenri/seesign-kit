@@ -76,7 +76,7 @@ function App() {
       <header className="topbar">
         <div className="topbar-inner">
           <a href="#/" className="brand" aria-label="SeeSign home">
-            <Logo />
+            <Logo size={34} />
             SeeSign
           </a>
           <nav className="nav" aria-label="Main">

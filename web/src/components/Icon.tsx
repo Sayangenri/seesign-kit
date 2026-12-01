@@ -51,20 +51,7 @@ export function Icon({ name, size = 18, strokeWidth = 1.8, ...rest }: { name: Ic
   );
 }
 
-/** The SeeSign mark: an eye whose pupil is a check. */
+/** The SeeSign mark: the owner's logo (a wallet with a check), from web/public/logo-mark.png. */
 export function Logo({ size = 30 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <defs>
-        <linearGradient id="seesign-mark" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#2ee6a6" />
-          <stop offset="0.5" stopColor="#22d3ee" />
-          <stop offset="1" stopColor="#8b5cf6" />
-        </linearGradient>
-      </defs>
-      <rect width="32" height="32" rx="9" fill="url(#seesign-mark)" />
-      <path d="M5 16s4-6.5 11-6.5S27 16 27 16s-4 6.5-11 6.5S5 16 5 16z" fill="none" stroke="#06101a" strokeWidth="2.2" strokeLinejoin="round" />
-      <path d="M12.6 16.2l2.4 2.4 4.6-4.8" fill="none" stroke="#06101a" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  return <img src="/logo-mark.png" width={size} height={size} alt="" className="logo-mark" />;
 }
