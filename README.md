@@ -133,7 +133,7 @@ flowchart LR
 
 Docs: [SPEC.md](SPEC.md) (QCS-1), [EVIDENCE.md](EVIDENCE.md),
 [THREAT_MODEL.md](THREAT_MODEL.md), [docs/AUDIT.md](docs/AUDIT.md),
-[TESTERS.md](TESTERS.md), [AI_USAGE.md](AI_USAGE.md),
+[TESTERS.md](TESTERS.md),
 [PROGRESS.md](PROGRESS.md).
 
 ## Run it locally
@@ -288,7 +288,5 @@ outside libraries and tools, under their own licences:
 | [tsx](https://github.com/privatenumber/tsx), [TypeScript](https://github.com/microsoft/TypeScript), [Vitest](https://github.com/vitest-dev/vitest) | running, type-checking and testing the TypeScript | MIT / Apache-2.0 / MIT |
 | [React](https://github.com/facebook/react), [Vite](https://github.com/vitejs/vite), [esbuild](https://github.com/evanw/esbuild) | the web app, its build, and the Vercel function bundle | MIT |
 | [Inter](https://github.com/rsms/inter), [Space Grotesk](https://github.com/floriankarsten/space-grotesk), [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), via [Fontsource](https://github.com/fontsource/fontsource) | the web app's typefaces, self-hosted (no requests to font services) | OFL-1.1 |
-
-AI: built with Claude Code; see [AI_USAGE.md](AI_USAGE.md).
 
 Licence: [MIT](LICENSE).

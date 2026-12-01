@@ -135,7 +135,7 @@ Submission deadline: **2 December 2026, 23:59 UTC**.
   80 or more); then the report goes in `docs/audit/` and the findings in
   docs/AUDIT.md.
 - **Phase 10, docs (1 Dec).** Done: the README first screen and sections,
-  [THREAT_MODEL.md](THREAT_MODEL.md), [AI_USAGE.md](AI_USAGE.md), TESTERS.md,
+  [THREAT_MODEL.md](THREAT_MODEL.md), TESTERS.md,
   the honest limits, and the featured image
   ([docs/featured.png](docs/featured.png), 1600 × 900, from the app's home
   page). **Waiting:** the demo link (deploy), the video link, the Stage 2 score,
