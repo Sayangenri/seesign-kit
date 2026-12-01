@@ -7,6 +7,7 @@ the payee or the action, the sentence changes, the signature fails, and nothing
 moves.
 
 [![CI](https://github.com/Sayangenri/seesign-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/Sayangenri/seesign-kit/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/@seesign/kit)](https://www.npmjs.com/package/@seesign/kit)
 Testnet only: QoreChain `qorechain-diana`, EVM chain id 9800. Entry for the
 QoreChain Developer Fest "Build Before Q-Day", Post-Quantum dApp track.
 
@@ -17,6 +18,7 @@ QoreChain Developer Fest "Build Before Q-Day", Post-Quantum dApp track.
 | **Drill 1: hacked screen** | The screen shows 5.00 fUSD to @alice; the call sends 500.00 fUSD to @bob. Refused, `BadPqcSignature`: [`0xd8e4b327…002b`](https://explore.qore.network/tx/0xd8e4b3272a268ae3947ef413128d3ea335ad55f843bf0d54d64b51836f63002b) |
 | **Drill 2: stolen classical key** | The published bait key pays the attacker: `PayeeNotAllowed`, [`0x14a3dcc9…8b80`](https://explore.qore.network/tx/0x14a3dcc9718127bc468f8becf0f31d5a18674a07c0706565f721922ce5c18b80). It adds the attacker as a payee: `BadPqcSignature`, [`0xe825c128…f51e`](https://explore.qore.network/tx/0xe825c12816ab7cd999821aef0af700b554c0658a00ed1fef7020f6e7a291f51e) |
 | **Drill 3: lookalike** | A payee with @alice's first and last 4 hex characters, validly signed. Refused, `Lookalike`: [`0x3abb6ee6…b8a8`](https://explore.qore.network/tx/0x3abb6ee60ea5c490cc57d7f2fed8c1374d0343afd13514e6e240f5ffbd7ab8a8) |
+| **SDK on npm** | [`@seesign/kit`](https://www.npmjs.com/package/@seesign/kit): `npm install @seesign/kit viem` ([sdk/](sdk/)) |
 | **Tests** | 357 automated tests, plus 2,000 differential cases per CI run; 100% line coverage of the contracts ([details](#tests)) |
 | **Audit** | QCAI Stage 1: 78/100, every finding answered with a regression test ([docs/AUDIT.md](docs/AUDIT.md)). Stage 2: on the final contracts |
 
@@ -123,7 +125,7 @@ flowchart LR
 | Folder | What it is |
 |---|---|
 | [`contracts/`](contracts/) | `ClearSign.sol` (the library), `SeeSignWallet.sol`, `SeeSignFactory.sol`, `examples/MyEscrow.sol`; Foundry tests |
-| [`sdk/`](sdk/) | `@seesign/kit`: the TypeScript renderer, QoreX signing, encoders, `prepare()` |
+| [`sdk/`](sdk/) | `@seesign/kit`, [on npm](https://www.npmjs.com/package/@seesign/kit): the TypeScript renderer, QoreX signing, encoders, `prepare()` |
 | [`relayer/`](relayer/) | The relayer and the Attack Lab backend (Hono), and the setup scripts |
 | [`cli/`](cli/) | `seesign`: sign, verify and submit from a terminal; the drills |
 | [`web/`](web/) | The web app (Home, Wallet, Sign screen, Attack Lab, Proof) and the Vercel build |
@@ -177,7 +179,8 @@ function release(uint64 expiry, bytes calldata mldsaSignature) external {
 }
 ```
 
-On the client, `@seesign/kit` renders the same sentence, and QoreX or the CLI
+On the client, [`@seesign/kit`](https://www.npmjs.com/package/@seesign/kit)
+(`npm install @seesign/kit viem`) renders the same sentence, and QoreX or the CLI
 signs it.
 
 ## QoreChain features and kits used

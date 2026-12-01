@@ -141,6 +141,13 @@ Submission deadline: **2 December 2026, 23:59 UTC**.
   page). **Waiting:** the demo link (deploy), the video link, the Stage 2 score,
   testers, and making the repository public (the owner).
 
+- **The SDK on npm (1 Dec):** [`@seesign/kit` 0.1.0](https://www.npmjs.com/package/@seesign/kit),
+  ES modules with type declarations, published by the owner through npm's
+  staged publishing (approved with 2FA). A fresh install from npm renders the
+  drill 1 sentence, reads a live key from diana, and passes a strict TypeScript
+  check. npm also lists `0.0.0-stage`, the placeholder staged publishing makes
+  for a new name; `latest` is 0.1.0.
+
 ## Blocked
 
 - External testers need the public demo link; the Vercel deploy waits on the
@@ -217,3 +224,4 @@ Submission deadline: **2 December 2026, 23:59 UTC**.
 | 2026-12-01 | The Add a payee field also accepts `qor1…` addresses | QoreX shows testers the `qor1…` spelling; the signed sentence still prints the 0x form |
 | 2026-12-01 | QCAI Stage 2 audits the deployed contracts as they are | No contract source changed after the deploy (`0922467`), which already had the Stage 1 answers; a change now would mean redeploying and redoing the evidence |
 | 2026-12-01 | The featured image is a screenshot of the app's own home page (headless Chrome, reduced motion, cropped to 1600 × 900) | It shows the real product and its real numbers, with no mock-up |
+| 2026-12-01 | The SDK is published on npm as `@seesign/kit`, under the owner's `seesign` organization | The owner's choice; it matches the name in the code, the docs and the video. `pnpm publish` swaps the workspace's TypeScript entry points for `dist/` |
