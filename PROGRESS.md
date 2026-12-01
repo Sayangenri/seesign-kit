@@ -113,13 +113,41 @@ Submission deadline: **2 December 2026, 23:59 UTC**.
     - What changed: a dark design system with one accent gradient; a sticky header with a live network badge and the account pill; a home page whose demo card flips between the honest sentence and the hacked one; a wallet dashboard (token list with daily-limit meters, Payee Book contact cards with timelock rings, a send card, deposit guidance); a stepped sign screen; an Attack Lab with a session scoreboard and threat-tagged drill cards; and a Proof page with stat tiles and outcome badges.
     - Checked at desktop and phone widths, with drill 1 rerun on chain.
   - **Waiting on the owner:** the go-ahead for the Vercel deploy (on hold at the owner's request), then a Vercel login, `vercel link` and the env script.
-- QCAI Stage 2: on the final contracts, after Phase 8 (target 80 or more).
+- **Phase 8, testers (1 Dec).**
+  - [TESTERS.md](TESTERS.md): faucet, key, wallet, deposit and limit, payee and
+    timelock, send, one attack, then the report. It explains why testers use QOR:
+    the faucet pays fest tokens as bank coins, which a wallet contract cannot
+    spend or convert.
+  - A dry run of its terminal path with a brand-new account on diana: 10 steps,
+    all as expected, including a finalize refused before sending (`Timelocked`)
+    and drill 1 refused on chain (`BadPqcSignature`). It is labelled internal,
+    not an external tester ([EVIDENCE.md](EVIDENCE.md#testersmd-dry-run-internal)).
+    It found a CLI hint that suggested sending fest tokens to a new wallet;
+    fixed.
+  - The web app's Add a payee field takes `qor1…` addresses (QoreX shows
+    those); `relayer/scripts/send-qor.ts` sends hybrid-signed QOR.
+  - **Waiting:** external testers. They need the public link, so the deploy
+    comes first.
+- **Phase 9, QCAI Stage 2.** The input is ready:
+  [docs/audit/stage2-source.sol](docs/audit/stage2-source.sol), the deployed
+  contracts (no source change since the deploy at `0922467`, which includes the
+  Stage 1 answers). **Waiting:** the owner's run with the same setting (target
+  80 or more); then the report goes in `docs/audit/` and the findings in
+  docs/AUDIT.md.
+- **Phase 10, docs (1 Dec).** Done: the README first screen and sections,
+  [THREAT_MODEL.md](THREAT_MODEL.md), [AI_USAGE.md](AI_USAGE.md), TESTERS.md,
+  the honest limits, and the featured image
+  ([docs/featured.png](docs/featured.png), 1600 × 900, from the app's home
+  page). **Waiting:** the demo link (deploy), the video link, the Stage 2 score,
+  testers, and making the repository public (the owner).
 
 ## Blocked
 
-- Nothing. Open item: the owner's report on how the QoreX approval window
-  displayed the S1 sentence (line breaks, full addresses), for RESULTS.md and
-  the threat model.
+- External testers need the public demo link; the Vercel deploy waits on the
+  owner's login.
+- Open item: the owner's report on how the QoreX approval window displayed the
+  S1 sentence (line breaks, full addresses), for RESULTS.md and the threat
+  model.
 
 ## Decisions
 
@@ -184,4 +212,8 @@ Submission deadline: **2 December 2026, 23:59 UTC**.
 | 2026-11-29 | Fest tokens reach a SeeSign wallet through `MsgConvertCoin`, signed by an ordinary account, never by a bank send to the wallet | The faucet pays bank coins (`erc20:0x…`); a contract can only use the ERC-20 form and cannot sign the conversion. `lab-fund` converts the demo account's coins straight into the demo wallet |
 | 2026-11-29 | API responses carry `cache-control: no-store` | A cached lab state showed the demo wallet empty after it was funded |
 | 2026-11-29 | The UI's look is original: patterns borrowed from well-known Web3 apps, with no brand assets; fonts are self-hosted and icons are drawn for SeeSign | Keeps the fest's originality rule. The page makes no third-party requests, apart from the testnet RPC and REST it reads |
-
+| 2026-12-01 | The TESTERS.md dry run is listed as internal, never as an external tester | It checks the guide; only people outside the project count as testers |
+| 2026-12-01 | TESTERS.md uses QOR, not fest tokens | The faucet pays fest tokens as bank coins; a wallet contract cannot spend or convert them, and QoreX cannot send `MsgConvertCoin` |
+| 2026-12-01 | The Add a payee field also accepts `qor1…` addresses | QoreX shows testers the `qor1…` spelling; the signed sentence still prints the 0x form |
+| 2026-12-01 | QCAI Stage 2 audits the deployed contracts as they are | No contract source changed after the deploy (`0922467`), which already had the Stage 1 answers; a change now would mean redeploying and redoing the evidence |
+| 2026-12-01 | The featured image is a screenshot of the app's own home page (headless Chrome, reduced motion, cropped to 1600 × 900) | It shows the real product and its real numbers, with no mock-up |

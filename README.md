@@ -23,6 +23,8 @@ QoreChain Developer Fest "Build Before Q-Day", Post-Quantum dApp track.
 Every drill above, and every other run, is a transaction on diana:
 [EVIDENCE.md](EVIDENCE.md). Testers: [TESTERS.md](TESTERS.md).
 
+![The SeeSign home page: a hacked screen's sentence, refused on chain with BadPqcSignature](docs/featured.png)
+
 ## The problem
 
 In February 2025 Bybit lost about $1.5 billion. Attackers changed the signing
