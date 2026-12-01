@@ -12,7 +12,7 @@ import { getAddress, type Address } from "viem";
 import { describe, expect, it } from "vitest";
 import { parseSignature } from "../src/components/SignScreen.tsx";
 import { SentenceView } from "../src/components/SentenceView.tsx";
-import { LANGS, TEMPLATES, explain } from "../src/i18n.ts";
+import { TEMPLATES, explain } from "../src/i18n.ts";
 import { payeeAddress } from "../src/payee.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -31,28 +31,21 @@ const intents: Intent[] = [
 const placeholders = (s: string) => new Set(s.match(/\{\w+\}/g) ?? []);
 
 describe("explanations", () => {
-  it("cover every action in English, Hindi and Bengali, with the same placeholders", () => {
-    expect(LANGS.map((l) => l.id)).toEqual(["en", "hi", "bn"]);
-    for (const key of Object.keys(TEMPLATES.en) as (keyof typeof TEMPLATES.en)[]) {
-      for (const lang of ["hi", "bn"] as const) {
-        expect(TEMPLATES[lang][key], `${lang}.${key}`).toBeTruthy();
-        expect(placeholders(TEMPLATES[lang][key]), `${lang}.${key}`).toEqual(placeholders(TEMPLATES.en[key]));
-      }
-    }
+  it("cover every action in English", () => {
+    for (const intent of intents) expect(TEMPLATES[intent.action], intent.action).toBeTruthy();
+    expect(placeholders(TEMPLATES.footer)).toEqual(new Set(["{expiry}", "{nonce}"]));
   });
 
   it("insert the sentence's own amount, label and address, and leave nothing unfilled", () => {
     for (const intent of intents) {
-      for (const { id } of LANGS) {
-        const e = explain(env, intent, id);
-        const text = `${e.what} ${e.when}`;
-        expect(text).not.toMatch(/\{\w+\}/);
-        expect(text).toContain("10930000");
-        if (intent.action === "TRANSFER") expect(text).toContain("5.00 fUSD");
-        if (intent.action === "SET_LIMIT") expect(text).toContain("1,000.00 fUSD");
-        if (intent.action !== "SET_LIMIT") expect(text).toContain(ALICE);
-        if ("payee" in intent) expect(text).toContain("@alice");
-      }
+      const e = explain(env, intent);
+      const text = `${e.what} ${e.when}`;
+      expect(text).not.toMatch(/\{\w+\}/);
+      expect(text).toContain("10930000");
+      if (intent.action === "TRANSFER") expect(text).toContain("5.00 fUSD");
+      if (intent.action === "SET_LIMIT") expect(text).toContain("1,000.00 fUSD");
+      if (intent.action !== "SET_LIMIT") expect(text).toContain(ALICE);
+      if ("payee" in intent) expect(text).toContain("@alice");
     }
   });
 });

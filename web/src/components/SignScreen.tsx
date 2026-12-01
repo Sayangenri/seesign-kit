@@ -24,7 +24,7 @@ import { bytesToHex, isHex, type Address, type Hex } from "viem";
 import { relayOutcome } from "../api.ts";
 import { client, settle } from "../chain.ts";
 import { errorText } from "../errors.ts";
-import { LANGS, explain, type Lang } from "../i18n.ts";
+import { explain } from "../i18n.ts";
 import { Copy } from "./Copy.tsx";
 import { Icon } from "./Icon.tsx";
 import { SentenceView } from "./SentenceView.tsx";
@@ -62,7 +62,6 @@ export function SignScreen(props: {
 }) {
   const { wallet, owner, draft, book } = props;
   const [stage, setStage] = useState<Stage>({ kind: "preparing" });
-  const [lang, setLang] = useState<Lang>("en");
   const [terminal, setTerminal] = useState(false);
   const [pasted, setPasted] = useState("");
   const [canQorex, setCanQorex] = useState(false);
@@ -132,7 +131,7 @@ export function SignScreen(props: {
     }
   }
 
-  const why = p ? explain(p.env, p.intent, lang) : null;
+  const why = p ? explain(p.env, p.intent) : null;
   const phase = stage.kind === "done" ? 3 : stage.kind === "working" ? 2 : 1;
 
   return (
@@ -208,24 +207,15 @@ export function SignScreen(props: {
 
             {why && (
               <section className="explain" aria-label="Explanation">
-                <div className="row" style={{ alignItems: "center", justifyContent: "space-between" }}>
-                  <strong className="small-text">What this means</strong>
-                  <div className="seg" role="group" aria-label="Explanation language">
-                    {LANGS.map((l) => (
-                      <button key={l.id} type="button" aria-pressed={l.id === lang} onClick={() => setLang(l.id)}>
-                        {l.name}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <p lang={lang}>{why.what}</p>
-                <p lang={lang} className="muted small-text">
+                <strong className="small-text">What this means</strong>
+                <p>{why.what}</p>
+                <p className="muted small-text">
                   {why.when}
                 </p>
-                <p lang={lang} className="muted small-text">
+                <p className="muted small-text">
                   {why.why}
                 </p>
-                <p lang={lang} className="tiny">
+                <p className="tiny">
                   {why.note}
                 </p>
               </section>

@@ -79,9 +79,6 @@ AI's word.
 
 ## What still needs a human
 
-- **Translations.** The Hindi and Bengali explanations on the Sign screen were
-  written by the AI. Native speakers should review them. The signed sentence is
-  always the English ASCII text.
 - **A professional audit** before any use beyond the testnet.
 - **QoreX's approval window.** Someone has to look at how it lays out the
   sentence's line breaks and long addresses.

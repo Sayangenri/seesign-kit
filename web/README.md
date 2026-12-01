@@ -11,7 +11,7 @@ The SeeSign web app, with a testnet banner on every page. Testnet only: QoreChai
 - **Sign screen:**
   - the full QCS-1 sentence exactly as signed, addresses on their own lines and labels in bold;
   - before anything is offered for signing, the TypeScript sentence must be byte-identical to the wallet contract's own;
-  - an explanation in English, Hindi or Bengali (the signed sentence is always the canonical ASCII);
+  - a plain-English explanation (the signed sentence is always the canonical ASCII);
   - signing with QoreX (`signArbitrary`), or with the SeeSign CLI in a terminal;
   - the signature is checked against the owner's on-chain ML-DSA-87 key before the relayer sends it.
 - **Attack Lab:** every drill is one button that sends real diana transactions and shows ✅ or ❌ with the transaction hash.

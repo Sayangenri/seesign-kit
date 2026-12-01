@@ -234,8 +234,6 @@ What SeeSign Kit adds:
 - **A stolen classical key can pause the wallet** while one of the owner's EVM
   windows is open. Nothing moves, but the wallet is frozen until the owner
   unpauses.
-- **The Hindi and Bengali explanations** have not yet been reviewed by native
-  speakers. The signed sentence is always the English ASCII text.
 - **No professional audit.** The contracts had the QCAI AI audit and the tests
   below. More in [THREAT_MODEL.md](THREAT_MODEL.md).
 
@@ -249,7 +247,7 @@ What SeeSign Kit adds:
 | TypeScript | The SDK ([sdk/](sdk/)): every QCS-1 vector, 5,000-case seeded fuzz, SPEC.md examples, encoders, QoreX signing, `prepare`, the real QoreX signature | 137 tests |
 | CLI | The `seesign` signer ([cli/](cli/)): input rules, key loading and the git guard, `sign` and `verify` (including the real QoreX signature), `submit` with every drill, against a fake chain and relayer | 30 tests |
 | Relayer and Attack Lab | Relay rules, window renewal, rate limits; every drill's calls and signatures (real ML-DSA-87), the bait's refusals, the clean-up rules | 38 tests |
-| Web | The explanations in English, Hindi and Bengali, the sentence view (it changes no text), signature parsing, `0x` and `qor1` payees, the proof data | 7 tests |
+| Web | The plain-English explanations, the sentence view (it changes no text), signature parsing, `0x` and `qor1` payees, the proof data | 7 tests |
 | C: live | The happy path and every drill as real transactions on qorechain-diana, real precompiles, real ML-DSA-87 | live check 24/24, relayer 8/8, CLI 12/12, the Attack Lab from the web app, a fresh-account dry run of TESTERS.md ([EVIDENCE.md](EVIDENCE.md)) |
 
 Coverage of the contracts (`forge coverage`, Layer A):

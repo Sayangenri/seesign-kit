@@ -102,7 +102,7 @@ Submission deadline: **2 December 2026, 23:59 UTC**.
 
 - **Phase 7, the web app and the Attack Lab (29 Nov).**
   - **Built and tested locally against diana:**
-    - `web/` (Vite + React): Home, Wallet, the Sign screen (English, Hindi or Bengali explanation), Attack Lab and Proof, with the testnet banner;
+    - `web/` (Vite + React): Home, Wallet, the Sign screen (with a plain-English explanation; Hindi and Bengali were removed on 1 Dec at the owner's request), Attack Lab and Proof, with the testnet banner;
     - the Attack Lab backend in the relayer;
     - the demo and bait accounts, set up on chain;
     - the Vercel build (static app + one Node function), checked locally with a real drill.

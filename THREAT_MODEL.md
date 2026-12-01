@@ -76,9 +76,6 @@ what it protects, from whom, how, and what it does not stop.
 - **Unreviewed code.** The contracts have extensive tests and the QCAI AI audit
   ([docs/AUDIT.md](docs/AUDIT.md)), not a professional human audit.
 - **Privacy.** Every action, payee and amount is public on chain.
-- **Translations.** The Hindi and Bengali explanations were machine-written and
-  have not yet been reviewed by native speakers. The signed sentence is always
-  the canonical ASCII text.
 
 ## The Attack Lab's own accounts
 
