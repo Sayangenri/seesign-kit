@@ -33,6 +33,8 @@ jobs:
         run: pnpm --filter @seesign/web test
       - name: Web build (the app and the Vercel function bundle)
         run: pnpm --filter @seesign/web vercel-build
+      - name: SDK npm package (JavaScript and type declarations)
+        run: cd sdk && pnpm pack --pack-destination "$RUNNER_TEMP"
       - name: Typecheck
         run: pnpm -r run typecheck
 

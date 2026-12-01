@@ -28,3 +28,6 @@ lcov.info
 *.log
 .idea/
 .vscode/
+
+# The SDK build for npm (pnpm --filter @seesign/kit build)
+sdk/dist/

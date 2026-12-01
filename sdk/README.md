@@ -5,6 +5,15 @@ The TypeScript side of SeeSign Kit: the QCS-1 renderer (byte-identical to
 encoders, the contract ABIs and the qorechain-diana constants. Browser-safe.
 Testnet only.
 
+## Install
+
+```bash
+npm install @seesign/kit viem
+```
+
+ES modules with TypeScript types, for Node 20 or later and any modern bundler.
+Source, contracts and docs: <https://github.com/Sayangenri/seesign-kit>.
+
 ## The usual flow
 
 ```ts
@@ -32,8 +41,8 @@ const data = p.relayCall(signed.signature);
 
 If QoreX cannot sign messages (`signArbitrary` missing), `signWithQoreX` throws
 a `QorexError` with code `SIGN_ARBITRARY_UNAVAILABLE` that points to the CLI
-signer ([`cli/`](../cli/): `pnpm seesign sign "<sentence>"` in this
-repository). It never asks for a recovery phrase.
+signer ([`cli/`](https://github.com/Sayangenri/seesign-kit/tree/main/cli): `pnpm seesign sign "<sentence>"` in the
+SeeSign Kit repository). It never asks for a recovery phrase.
 
 ## API
 

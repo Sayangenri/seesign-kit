@@ -3,7 +3,7 @@
  * tokens. Testnet only. `test/network.test.ts` checks the contract addresses
  * against deployments/diana.json.
  */
-import { defineChain } from "viem";
+import { defineChain, type Chain } from "viem";
 
 export const DIANA = {
   chainId: "qorechain-diana",
@@ -33,7 +33,7 @@ export const DIANA = {
 } as const;
 
 /** viem chain definition for qorechain-diana. */
-export const dianaChain = defineChain({
+export const dianaChain: Chain = defineChain({
   id: DIANA.evmChainId,
   name: "QoreChain Testnet (qorechain-diana)",
   nativeCurrency: { name: "QOR", symbol: "QOR", decimals: 18 },

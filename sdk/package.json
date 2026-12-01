@@ -1,14 +1,57 @@
 {
   "name": "@seesign/kit",
   "version": "0.1.0",
-  "description": "SeeSign Kit: the QCS-1 clear-signing renderer and helpers for QoreChain (qorechain-diana testnet).",
+  "description": "SeeSign Kit: QCS-1 clear signing for QoreChain. Render the sentence a SeeSign wallet checks, sign it with ML-DSA-87 in QoreX, and build the wallet calls (qorechain-diana testnet).",
   "license": "MIT",
   "type": "module",
+  "keywords": [
+    "qorechain",
+    "post-quantum",
+    "ml-dsa",
+    "ml-dsa-87",
+    "fips-204",
+    "clear-signing",
+    "wallet",
+    "qorex"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sayangenri/seesign-kit.git",
+    "directory": "sdk"
+  },
+  "homepage": "https://github.com/Sayangenri/seesign-kit/tree/main/sdk#readme",
+  "bugs": "https://github.com/Sayangenri/seesign-kit/issues",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
   "exports": {
     ".": "./src/index.ts",
     "./vectors": "./src/vectors.ts"
   },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./vectors": {
+        "types": "./dist/vectors.d.ts",
+        "default": "./dist/vectors.js"
+      }
+    }
+  },
   "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "rm -rf dist && pnpm run build",
     "test": "vitest run",
     "vectors": "tsx scripts/gen-vectors.ts",
     "typecheck": "tsc --noEmit",
