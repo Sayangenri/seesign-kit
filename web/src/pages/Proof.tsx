@@ -7,6 +7,7 @@ import lab from "../../../deployments/lab.json";
 import liveCheck from "../../../deployments/live-check.json";
 import nativeTxs from "../../../deployments/native-txs.json";
 import relayerLive from "../../../deployments/relayer-live.json";
+import dryRun from "../../../deployments/tester-dryrun.json";
 import testers from "../../../deployments/testers.json";
 import { addressLink, short, txLink } from "../chain.ts";
 import { Copy } from "../components/Copy.tsx";
@@ -193,10 +194,14 @@ export function Proof() {
         </div>
       </Section>
 
+      <Section icon="terminal" title="TESTERS.md dry run (internal)" hint="a brand-new account through the guide's terminal path: a check of the guide, not an external tester">
+        <Steps rows={dryRun.rows as Row[]} />
+      </Section>
+
       <Section icon="users" title="External testers">
         {tester.length === 0 ? (
           <Empty icon="users" title="None recorded yet">
-            Testers are added in Phase 8.
+            Testers follow TESTERS.md in the repository. Each report is checked on chain before it is listed here.
           </Empty>
         ) : (
           <ul>

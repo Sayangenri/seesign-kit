@@ -1,0 +1,72 @@
+{
+  "note": "Internal dry run of TESTERS.md (its terminal path) with a brand-new testnet account, run by the project's AI assistant (Claude Code) on 1 December 2026, 03:03 to 03:10 UTC. It checks the guide; it is not an external tester.",
+  "account": {
+    "evm": "0x6f141d307D72651878b31F89B030eAc07A4890eb",
+    "qor": "qor1du2p6vrawfj3s79nr7ymqv82cpay3y8tju8a0l"
+  },
+  "wallet": "0xCaA476d690F311909F9147D5B0EB09A9A871dA75",
+  "found": [
+    "seesign create-wallet suggested sending fest tokens to the new wallet; they would arrive as bank coins the wallet cannot spend. The hint now says QOR, with the wallet's qor1 address, and points to TESTERS.md."
+  ],
+  "rows": [
+    {
+      "step": "funding: 1 QOR from account B to the new account (hybrid-signed MsgSend)",
+      "expect": "success",
+      "observed": "success (PQCHybridSignature extension)",
+      "tx": "2180651A6B5CA73E62DE42F93114CDEDCB06486C8186D169C8EDC298FEDE795F"
+    },
+    {
+      "step": "seesign key register: MsgRegisterPQCKeyV2 with a proof of possession",
+      "expect": "success",
+      "observed": "success; pqcKeyStatus reports ML-DSA-87, registered, possession proven",
+      "tx": "09230A2D4A2A245A45F6B2C024E118187E47E4A4C2C169F64D02BDFE3247106F"
+    },
+    {
+      "step": "seesign create-wallet: the relayer creates the wallet through the factory",
+      "expect": "success",
+      "observed": "success, wallet 0xCaA476d690F311909F9147D5B0EB09A9A871dA75",
+      "tx": "0x51680e7b732e1e5601ef43c263a844b6f1514a1321fb0b5239b0d1b10e777803"
+    },
+    {
+      "step": "deposit: 0.5 QOR from the new account into its wallet (hybrid-signed MsgSend, send-qor.ts)",
+      "expect": "success",
+      "observed": "success (PQCHybridSignature extension)",
+      "tx": "75CFA0C76D9068238EBBC41FD89BFB050F129CD61CEBF8C57C0B55943B71742E"
+    },
+    {
+      "step": "SET_LIMIT 0.50 QOR per day, signed with ML-DSA-87 and relayed",
+      "expect": "success",
+      "observed": "success",
+      "tx": "0x56f49cce809dea67ec0c698e17bc71dc598f9a0450ea7c5e4571c89a79e44346"
+    },
+    {
+      "step": "ADD_PAYEE @friend (account B), signed and relayed",
+      "expect": "success, pending for 300 s",
+      "observed": "success",
+      "tx": "0xf57c43b3ddc2e90755a36c975b97e07f1b71f6eb7c2e76d1ad6b355e5549aa8e"
+    },
+    {
+      "step": "finalize @friend before the timelock ends",
+      "expect": "Timelocked",
+      "observed": "refused before sending: Timelocked (nothing sent)"
+    },
+    {
+      "step": "finalize @friend after the timelock",
+      "expect": "success",
+      "observed": "success",
+      "tx": "0x37d5746d5c458e5c743a061eefc64a681e0a4aa8071d5df8343eeb62fd697234"
+    },
+    {
+      "step": "TRANSFER 0.10 QOR to @friend, signed and relayed",
+      "expect": "success",
+      "observed": "success",
+      "tx": "0x0f2bb7163964a5f47fa062b065bcb99e021fe38a6608df5d8f161ce88d39a647"
+    },
+    {
+      "step": "drill 1 from the CLI: sign TRANSFER 0.10 QOR, send the call with 0.40 QOR",
+      "expect": "BadPqcSignature",
+      "observed": "reverted BadPqcSignature",
+      "tx": "0x38694e792d1ec8a7413caf6111166efdda7ccef7c516478b578ea5b296af7673"
+    }
+  ]
+}

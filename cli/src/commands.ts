@@ -498,7 +498,7 @@ export const createWallet: Command = async (args, f, io) => {
   io.out(f.json ? JSON.stringify(res, null, 2) : res.wallet);
   io.err(res.created ? `created  a SeeSign wallet for ${owner}\ntx       ${res.explorer}` : `${owner} already has this SeeSign wallet`);
   io.err(`wallet   ${addressUrl(res.wallet)}`);
-  io.err(`next     send it testnet QOR or fest tokens, then: seesign submit add-payee <label> <address> --wallet ${res.wallet}`);
+  io.err(`next     send testnet QOR to ${evmToQor(res.wallet)} (fest tokens only as ERC-20, see TESTERS.md), then: seesign submit add-payee <label> <address> --wallet ${res.wallet}`);
   return 0;
 };
 

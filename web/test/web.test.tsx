@@ -13,6 +13,7 @@ import { describe, expect, it } from "vitest";
 import { parseSignature } from "../src/components/SignScreen.tsx";
 import { SentenceView } from "../src/components/SentenceView.tsx";
 import { LANGS, TEMPLATES, explain } from "../src/i18n.ts";
+import { payeeAddress } from "../src/payee.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const ALICE = getAddress("0x5aaeb6053f3e94c9b9a09f33669435e7ef1beaed");
@@ -108,5 +109,18 @@ describe("proof data", () => {
     expect(read("relayer-live.json").passed).toBe("8/8");
     expect(read("cli-live.json").passed).toBe("12/12");
     expect(Array.isArray(read("testers.json").testers)).toBe(true);
+  });
+});
+
+describe("payee field", () => {
+  it("takes the 0x or the qor1 spelling of the same account (QoreX shows qor1)", () => {
+    const evm = getAddress("0x7cee8c9b8d704898f9dfdb74e37692f4c6b86a83");
+    expect(payeeAddress("qor10nhgexudwpyf37wlmd6wxa5j7nrts65rqvyzf5")).toBe(evm);
+    expect(payeeAddress("  QOR10NHGEXUDWPYF37WLMD6WXA5J7NRTS65RQVYZF5 ")).toBe(evm);
+    expect(payeeAddress(evm)).toBe(evm);
+    expect(payeeAddress(evm.toLowerCase())).toBe(evm);
+    expect(payeeAddress("qor10nhgexudwpyf37wlmd6wxa5j7nrts65rqvyzf6")).toBeUndefined(); // bech32 checksum
+    expect(payeeAddress(evm.slice(0, -1))).toBeUndefined();
+    expect(payeeAddress("@bob")).toBeUndefined();
   });
 });

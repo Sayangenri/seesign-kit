@@ -118,7 +118,7 @@ export function Home() {
         <Stat label="Attacks refused on chain" value={refusals} hint="from the Attack Lab" tone="bad" />
         <Stat label="QoreX signatures verified" value={qorexSigned} hint="by the wallet contract" tone="pq" />
         <Stat label="Relayer and CLI runs" value={`${relayerLive.passed} · ${cliLive.passed}`} hint="all passed" />
-        <Stat label="Automated tests" value="356" hint="plus 2,000 differential cases per CI run" />
+        <Stat label="Automated tests" value="357" hint="plus 2,000 differential cases per CI run" />
       </section>
 
       <section className="section">

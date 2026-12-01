@@ -19,7 +19,7 @@ import {
   type Token,
 } from "@seesign/kit";
 import { useCallback, useEffect, useState } from "react";
-import { erc20Abi, getAddress, isAddress, parseUnits, type Address } from "viem";
+import { erc20Abi, getAddress, parseUnits, type Address } from "viem";
 import { ApiError, api, relayOutcome } from "../api.ts";
 import { addressLink, client, settle, short } from "../chain.ts";
 import { Copy } from "../components/Copy.tsx";
@@ -28,6 +28,7 @@ import { SignScreen } from "../components/SignScreen.tsx";
 import { TxLine, type Step } from "../components/TxLine.tsx";
 import { Avatar, Badge, Empty, Meter, Ring, TokenIcon } from "../components/ui.tsx";
 import { errorText } from "../errors.ts";
+import { payeeAddress } from "../payee.ts";
 import { useSession, type Owner } from "../state.tsx";
 
 const read = <T,>(wallet: Address, functionName: string, args: unknown[] = []) =>
@@ -588,7 +589,8 @@ function AddPayee({ book, onSign }: { book: Address[]; onSign: (d: Draft, title:
   const [label, setLabel] = useState("");
   const [address, setAddress] = useState("");
   const [err, setErr] = useState<string>();
-  const twin = isAddress(address.trim()) ? book.find((a) => isLookalike(a, getAddress(address.trim()))) : undefined;
+  const payee = payeeAddress(address);
+  const twin = payee ? book.find((a) => isLookalike(a, payee)) : undefined;
   return (
     <form
       style={{ marginTop: "1rem" }}
@@ -597,18 +599,23 @@ function AddPayee({ book, onSign }: { book: Address[]; onSign: (d: Draft, title:
         setErr(undefined);
         const l = label.trim().replace(/^@/, "");
         if (!/^[a-z0-9][a-z0-9._-]{0,31}$/.test(l) || l.startsWith("0x")) return setErr("Labels are 1 to 32 lower-case letters, digits, '.', '_' or '-', not starting with 0x.");
-        if (!isAddress(address.trim())) return setErr("Enter a checksummed 0x address.");
-        onSign({ action: "ADD_PAYEE", payee: getAddress(address.trim()), label: l }, `Add payee @${l}`);
+        if (!payee) return setErr("Enter a 0x… address (checksummed or all lower-case) or a qor1… address.");
+        onSign({ action: "ADD_PAYEE", payee, label: l }, `Add payee @${l}`);
       }}
     >
       <h3 style={{ marginBottom: "0.6rem" }}>Add a payee</h3>
       <div className="row">
         <input aria-label="Label" style={{ flex: "1 1 8rem" }} value={label} onChange={(e) => setLabel(e.target.value)} placeholder="label, like alice" spellCheck={false} />
-        <input aria-label="Address" style={{ flex: "3 1 16rem" }} value={address} onChange={(e) => setAddress(e.target.value)} placeholder="0x address" spellCheck={false} />
+        <input aria-label="Address" style={{ flex: "3 1 16rem" }} value={address} onChange={(e) => setAddress(e.target.value)} placeholder="0x… or qor1… address" spellCheck={false} />
         <button type="submit">
           <Icon name="plus" size={16} /> Review
         </button>
       </div>
+      {payee && /^qor1/i.test(address.trim()) && (
+        <p className="tiny" style={{ marginTop: "0.4rem" }}>
+          The same account in 0x form: <code>{payee}</code>. The sentence you sign shows this form.
+        </p>
+      )}
       {twin && (
         <div className="alert error">
           <Icon name="alert" />

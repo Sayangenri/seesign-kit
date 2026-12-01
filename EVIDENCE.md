@@ -253,3 +253,49 @@ The Wallet page now says this next to the deposit address.
 
 After drill 2, the bait wallet still held exactly 1 QOR. Both attempts were sent
 from the bait's own address (`cast tx … from`) and reverted.
+
+## TESTERS.md dry run (internal)
+
+Before inviting testers, the project's AI assistant (Claude Code) followed the
+terminal path of [TESTERS.md](TESTERS.md) with a brand-new testnet account, on
+1 December 2026 from 03:03 to 03:10 UTC, through the local relayer. **This
+checks the guide. It is not an external tester**, so it is not listed under
+[External testers](#external-testers). Data:
+[`deployments/tester-dryrun.json`](deployments/tester-dryrun.json).
+
+| Account | Address |
+|---|---|
+| New account (key from `seesign key init`, kept outside the repository) | `0x6f141d307D72651878b31F89B030eAc07A4890eb` / `qor1du2p6vrawfj3s79nr7ymqv82cpay3y8tju8a0l` |
+| Its SeeSign wallet | `0xCaA476d690F311909F9147D5B0EB09A9A871dA75` |
+| Payee @friend | account B, `0x7B4Be2cD435815335A29598c420A695203fd045c` |
+
+| Step | Result | Transaction |
+|---|---|---|
+| funding: 1 QOR from account B to the new account (hybrid-signed MsgSend) | success (PQCHybridSignature extension) | [`2180651A…795F`](https://explore.qore.network/tx/2180651A6B5CA73E62DE42F93114CDEDCB06486C8186D169C8EDC298FEDE795F) |
+| seesign key register: MsgRegisterPQCKeyV2 with a proof of possession | success; pqcKeyStatus reports ML-DSA-87, registered, possession proven | [`09230A2D…106F`](https://explore.qore.network/tx/09230A2D4A2A245A45F6B2C024E118187E47E4A4C2C169F64D02BDFE3247106F) |
+| seesign create-wallet: the relayer creates the wallet through the factory | success, wallet 0xCaA476d690F311909F9147D5B0EB09A9A871dA75 | [`0x51680e7b…7803`](https://explore.qore.network/tx/0x51680e7b732e1e5601ef43c263a844b6f1514a1321fb0b5239b0d1b10e777803) |
+| deposit: 0.5 QOR from the new account into its wallet (hybrid-signed MsgSend, send-qor.ts) | success (PQCHybridSignature extension) | [`75CFA0C7…742E`](https://explore.qore.network/tx/75CFA0C76D9068238EBBC41FD89BFB050F129CD61CEBF8C57C0B55943B71742E) |
+| SET_LIMIT 0.50 QOR per day, signed with ML-DSA-87 and relayed | success | [`0x56f49cce…4346`](https://explore.qore.network/tx/0x56f49cce809dea67ec0c698e17bc71dc598f9a0450ea7c5e4571c89a79e44346) |
+| ADD_PAYEE @friend (account B), signed and relayed | success | [`0xf57c43b3…aa8e`](https://explore.qore.network/tx/0xf57c43b3ddc2e90755a36c975b97e07f1b71f6eb7c2e76d1ad6b355e5549aa8e) |
+| finalize @friend before the timelock ends | refused before sending: Timelocked (nothing sent) | none (nothing was sent) |
+| finalize @friend after the timelock | success | [`0x37d5746d…7234`](https://explore.qore.network/tx/0x37d5746d5c458e5c743a061eefc64a681e0a4aa8071d5df8343eeb62fd697234) |
+| TRANSFER 0.10 QOR to @friend, signed and relayed | success | [`0x0f2bb716…a647`](https://explore.qore.network/tx/0x0f2bb7163964a5f47fa062b065bcb99e021fe38a6608df5d8f161ce88d39a647) |
+| drill 1 from the CLI: sign TRANSFER 0.10 QOR, send the call with 0.40 QOR | reverted BadPqcSignature | [`0x38694e79…7673`](https://explore.qore.network/tx/0x38694e792d1ec8a7413caf6111166efdda7ccef7c516478b578ea5b296af7673) |
+
+What it found: `seesign create-wallet` suggested sending fest tokens to the new
+wallet, where they would arrive as bank coins the wallet cannot spend. The hint
+now says QOR, shows the wallet's `qor1…` address and points to TESTERS.md. The
+web app's **Add a payee** field now also takes an address's `qor1…` spelling,
+which is the one QoreX shows.
+
+## External testers
+
+Testers follow [TESTERS.md](TESTERS.md) and send their `qor1…` address with a
+transaction hash. Each report is checked on chain before it is listed here and
+in [`deployments/testers.json`](deployments/testers.json), which the app's Proof
+page shows: the tester's SeeSign wallet (the factory's `walletsOf`), its payees
+and nonce, and the transaction they sent.
+
+| Tester (`qor1…`) | SeeSign wallet | What they ran | Checked on chain |
+|---|---|---|---|
+| _none yet_ | | | |

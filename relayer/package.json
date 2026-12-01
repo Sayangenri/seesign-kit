@@ -16,7 +16,8 @@
     "typecheck": "tsc --noEmit",
     "live-test": "tsx --env-file=../.env scripts/live-test.ts",
     "lab-setup": "tsx --env-file=../.env scripts/lab-setup.ts",
-    "lab-fund": "tsx --env-file=../.env scripts/lab-fund.ts"
+    "lab-fund": "tsx --env-file=../.env scripts/lab-fund.ts",
+    "send-qor": "tsx --env-file=../.env scripts/send-qor.ts"
   },
   "dependencies": {
     "@cosmjs/stargate": "^0.39.0",
