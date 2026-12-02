@@ -6,7 +6,7 @@ Thank you for helping. It takes about 15 minutes, on the QoreChain testnet
 > **Never use a real recovery phrase, or an account that has ever held real
 > funds.** Create fresh testnet accounts in QoreX for this.
 
-- **The app:** _the public link is added here when the app is deployed._
+- **The app:** <https://seesign-kit.vercel.app>
 - **What you'll do:** get testnet QOR, create a SeeSign wallet, add a payee,
   send to it, run one attack, and tell us your `qor1…` address.
 
@@ -121,7 +121,7 @@ on your computer. Run it from this repository after `pnpm install`:
 `seesign key init`, `key register`, `create-wallet`, then `submit set-limit`,
 `submit add-payee`, `finalize`, `submit transfer`, and the drills
 (`--tamper-amount … --drill`). Point it at the app's relayer with
-`SEESIGN_RELAYER=<app link>/api`. The CLI has no deposit command: send QOR to the
+`SEESIGN_RELAYER=https://seesign-kit.vercel.app/api`. The CLI has no deposit command: send QOR to the
 wallet's `qor1…` address from QoreX, or with
 [`relayer/scripts/send-qor.ts`](relayer/scripts/send-qor.ts).
 

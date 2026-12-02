@@ -254,6 +254,20 @@ The Wallet page now says this next to the deposit address.
 After drill 2, the bait wallet still held exactly 1 QOR. Both attempts were sent
 from the bait's own address (`cast tx … from`) and reverted.
 
+## The live deployment (Vercel)
+
+<https://seesign-kit.vercel.app>, deployed on 2 December 2026 (`vercel deploy --prebuilt --prod`:
+the static app plus one Node function for the relayer and the Attack Lab). The drills, run from the
+live site's Attack Lab:
+
+| Step | Result | Transaction |
+|---|---|---|
+| drill 1: TRANSFER 5.00 fUSD to @alice shown; the hacked call sends 500.00 fUSD to @bob | reverted BadPqcSignature | [`0x79e4a76c…84b0`](https://explore.qore.network/tx/0x79e4a76c71d30417025842a026df0049381738924c1a3300985a04e3795f84b0) |
+| drill 1: the call that was shown, same signature | success | [`0x4faa3519…523f`](https://explore.qore.network/tx/0x4faa35198777993a8ebccd67346b52e81378b13902a0055ece0bb5ea0ca4523f) |
+| drill 2: the published bait key moves the bait wallet's QOR to the attacker | reverted PayeeNotAllowed | [`0xde991a90…6e62`](https://explore.qore.network/tx/0xde991a9016107d7f4a56299b37461855a79686525772456fb8086a8cdc946e62) |
+| drill 2: the published bait key adds the attacker as a payee | reverted BadPqcSignature | [`0x8ba85c41…1bcc`](https://explore.qore.network/tx/0x8ba85c4139c1932e0d8f980f635f0dd7ae884c08fc22c1fe282d1b4c741a1bcc) |
+| drill 3: ADD_PAYEE @alice-new with a lookalike of @alice, signed | reverted Lookalike | [`0xa95a0738…d396`](https://explore.qore.network/tx/0xa95a0738734908808bff572a4169376c7a6a63f9e5ad3d7206aa11b86f1cd396) |
+
 ## TESTERS.md dry run (internal)
 
 Before inviting testers, the project's AI assistant (Claude Code) followed the

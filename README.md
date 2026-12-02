@@ -15,7 +15,7 @@ QoreChain Developer Fest "Build Before Q-Day", Post-Quantum dApp track.
 
 | | |
 |---|---|
-| **Live demo** | _link added at deploy_ · **Try the attacks:** the demo's Attack Lab page (`#/lab`) |
+| **Live demo** | <https://seesign-kit.vercel.app> · **[Try the attacks](https://seesign-kit.vercel.app/#/lab)** |
 | **Video** (under 3 minutes) | _link added after upload_ |
 | **Drill 1: hacked screen** | The screen shows 5.00 fUSD to @alice; the call sends 500.00 fUSD to @bob. Refused, `BadPqcSignature`: [`0xd8e4b327…002b`](https://explore.qore.network/tx/0xd8e4b3272a268ae3947ef413128d3ea335ad55f843bf0d54d64b51836f63002b) |
 | **Drill 2: stolen classical key** | The published bait key pays the attacker: `PayeeNotAllowed`, [`0x14a3dcc9…8b80`](https://explore.qore.network/tx/0x14a3dcc9718127bc468f8becf0f31d5a18674a07c0706565f721922ce5c18b80). It adds the attacker as a payee: `BadPqcSignature`, [`0xe825c128…f51e`](https://explore.qore.network/tx/0xe825c12816ab7cd999821aef0af700b554c0658a00ed1fef7020f6e7a291f51e) |
@@ -154,7 +154,7 @@ pnpm --filter @seesign/web dev                     # web app on http://localhost
 
 The Attack Lab's demo and bait accounts are set up with
 `pnpm --filter @seesign/relayer lab-setup` ([relayer/README.md](relayer/README.md)).
-Deploying to Vercel: [web/README.md](web/README.md).
+Live deployment: <https://seesign-kit.vercel.app> (Vercel). Deploying it yourself: [web/README.md](web/README.md).
 
 ## Protect your own contract with ClearSign
 

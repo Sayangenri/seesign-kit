@@ -112,7 +112,7 @@ Submission deadline: **2 December 2026, 23:59 UTC**.
     - Patterns studied: Safe, Uniswap, Rabby and Aave.
     - What changed: a dark design system with one accent gradient; a sticky header with a live network badge and the account pill; a home page whose demo card flips between the honest sentence and the hacked one; a wallet dashboard (token list with daily-limit meters, Payee Book contact cards with timelock rings, a send card, deposit guidance); a stepped sign screen; an Attack Lab with a session scoreboard and threat-tagged drill cards; and a Proof page with stat tiles and outcome badges.
     - Checked at desktop and phone widths, with drill 1 rerun on chain.
-  - **Waiting on the owner:** the go-ahead for the Vercel deploy (on hold at the owner's request), then a Vercel login, `vercel link` and the env script.
+  - **Deployed (2 Dec):** <https://seesign-kit.vercel.app>, after the owner's Vercel login, `vercel link` and the env script. Drills 1, 2 and 3 run from the live site behaved as expected (EVIDENCE.md).
 - **Phase 8, testers (1 Dec).**
   - [TESTERS.md](TESTERS.md): faucet, key, wallet, deposit and limit, payee and
     timelock, send, one attack, then the report. It explains why testers use QOR:
@@ -126,8 +126,7 @@ Submission deadline: **2 December 2026, 23:59 UTC**.
     fixed.
   - The web app's Add a payee field takes `qor1…` addresses (QoreX shows
     those); `relayer/scripts/send-qor.ts` sends hybrid-signed QOR.
-  - **Waiting:** external testers. They need the public link, so the deploy
-    comes first.
+  - **Waiting:** external testers, now that the app is live at <https://seesign-kit.vercel.app>.
 - **Phase 9, QCAI Stage 2.** The input is ready:
   [docs/audit/stage2-source.sol](docs/audit/stage2-source.sol), the deployed
   contracts (no source change since the deploy at `0922467`, which includes the
@@ -150,8 +149,6 @@ Submission deadline: **2 December 2026, 23:59 UTC**.
 
 ## Blocked
 
-- External testers need the public demo link; the Vercel deploy waits on the
-  owner's login.
 - Open item: the owner's report on how the QoreX approval window displayed the
   S1 sentence (line breaks, full addresses), for RESULTS.md and the threat
   model.
