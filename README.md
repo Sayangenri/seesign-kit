@@ -221,6 +221,32 @@ What SeeSign Kit adds:
 4. **A live Attack Lab:** every drill is one click and a real transaction on
    diana.
 
+## Business model
+
+SeeSign is free and open source (MIT) today, and earns nothing: it runs on the
+testnet only. The code stays open so that the QCS-1 signing format can spread.
+The plan is to charge for the infrastructure people would rather not run
+themselves.
+
+1. **Relayer as a service.** SeeSign users pay no gas; the relayer does. On
+   mainnet, apps that want "no gas, no setup" for their users would pay a small
+   fee per transaction or a monthly plan.
+2. **A hosted treasury for teams.** Companies, DAOs and exchanges, the targets
+   of Bybit-style attacks, would pay a monthly fee per organization for shared
+   payee books, limits, timelocks, approval history, alerts and audit exports.
+3. **Integration and support.** ClearSign and the `@seesign/kit` SDK stay free.
+   Teams that want clear signing in their own contracts would pay for
+   integration help, custom actions and priority support.
+4. **QCS-1 conformance checks.** Paid checks that a contract's sentences pass
+   the QCS-1 test vectors, so a wallet can show a trust badge.
+5. **Grants first.** Until mainnet, the realistic funding is milestone grants,
+   such as the fest's follow-on grants in QOR. They would pay for a
+   professional audit and the move to mainnet.
+
+The limits: nothing above can earn money until `pqcVerify` is live on mainnet,
+which has no date yet. Anyone can run their own relayer, so the paid service has
+to win on reliability, convenience and features, not lock-in.
+
 ## Honest limits
 
 - **Testnet only.** `pqcVerify` is not active on mainnet.
