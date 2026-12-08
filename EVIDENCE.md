@@ -268,6 +268,15 @@ live site's Attack Lab:
 | drill 2: the published bait key adds the attacker as a payee | reverted BadPqcSignature | [`0x8ba85c41…1bcc`](https://explore.qore.network/tx/0x8ba85c4139c1932e0d8f980f635f0dd7ae884c08fc22c1fe282d1b4c741a1bcc) |
 | drill 3: ADD_PAYEE @alice-new with a lookalike of @alice, signed | reverted Lookalike | [`0xa95a0738…d396`](https://explore.qore.network/tx/0xa95a0738734908808bff572a4169376c7a6a63f9e5ad3d7206aa11b86f1cd396) |
 
+Again on 8 December 2026, from the live site (the demo video's footage, and a later re-check of drill 2):
+
+| Step | Result | Transaction |
+|---|---|---|
+| drill 1: the call that was shown, same signature (@alice +5.00 fUSD) | success | [`0xf9fdfd49…db5b`](https://explore.qore.network/tx/0xf9fdfd496e2d9424b3551b36b359485f1711f25ac62d9ca0e556a947b2eadb5b) |
+| drill 3: ADD_PAYEE @alice-new with a lookalike of @alice, signed | reverted Lookalike | [`0x78acf570…eb12`](https://explore.qore.network/tx/0x78acf570c3863fc6dcd4c57537cc4efa6136c352852397a24e86b10ceffeeb12) |
+| drill 2: the published bait key moves the bait wallet's QOR to the attacker (sent from the bait, `qor1dele…`) | reverted PayeeNotAllowed | [`0xc461e4f5…bc47`](https://explore.qore.network/tx/0xc461e4f592befd31b80fbdfe20f3a53c3c1cd05851d3490ee4dc4b838220bc47) |
+| drill 2: the published bait key adds the attacker as a payee | reverted BadPqcSignature | [`0x55c747e7…1cc8`](https://explore.qore.network/tx/0x55c747e707ae8af9b2eaa2a284593a3261b7cc06a7c06f8febd18f1abee91cc8) |
+
 ## TESTERS.md dry run (internal)
 
 Before inviting testers, the project's AI assistant (Claude Code) followed the
