@@ -150,21 +150,6 @@ p {
   top: 0;
   z-index: 40;
 }
-.testnet-banner {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.35rem 0.8rem;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: #1c1400;
-  background: repeating-linear-gradient(-45deg, #fbbf24 0 14px, #f5b30f 14px 28px);
-  text-align: center;
-}
-.testnet-banner .short {
-  display: none;
-}
 .topbar {
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -1690,15 +1675,6 @@ details summary {
 }
 
 @media (max-width: 760px) {
-  .testnet-banner .long {
-    display: none;
-  }
-  .testnet-banner .short {
-    display: inline;
-  }
-  .testnet-banner {
-    font-size: 0.72rem;
-  }
   .net-chip .mono {
     display: none;
   }

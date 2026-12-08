@@ -68,11 +68,6 @@ function App() {
   return (
     <>
       <div className="chrome">
-      <div className="testnet-banner" role="note">
-        <Icon name="alert" size={14} strokeWidth={2.2} />
-        <span className="long">TESTNET ONLY: QoreChain qorechain-diana. Nothing here holds real value. Never use a real recovery phrase.</span>
-        <span className="short">TESTNET ONLY · never use a real recovery phrase</span>
-      </div>
       <header className="topbar">
         <div className="topbar-inner">
           <a href="#/" className="brand" aria-label="SeeSign home">
