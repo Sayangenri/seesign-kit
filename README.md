@@ -16,7 +16,7 @@ QoreChain Developer Fest "Build Before Q-Day", Post-Quantum dApp track.
 | | |
 |---|---|
 | **Live demo** | <https://seesign-kit.vercel.app> · **[Try the attacks](https://seesign-kit.vercel.app/#/lab)** |
-| **Video** (under 3 minutes) | _link added after upload_ |
+| **Video** | 37-second demo, with real drills on the live site: [docs/video/seesign-demo.mp4](docs/video/seesign-demo.mp4) |
 | **Drill 1: hacked screen** | The screen shows 5.00 fUSD to @alice; the call sends 500.00 fUSD to @bob. Refused, `BadPqcSignature`: [`0xd8e4b327…002b`](https://explore.qore.network/tx/0xd8e4b3272a268ae3947ef413128d3ea335ad55f843bf0d54d64b51836f63002b) |
 | **Drill 2: stolen classical key** | The published bait key pays the attacker: `PayeeNotAllowed`, [`0x14a3dcc9…8b80`](https://explore.qore.network/tx/0x14a3dcc9718127bc468f8becf0f31d5a18674a07c0706565f721922ce5c18b80). It adds the attacker as a payee: `BadPqcSignature`, [`0xe825c128…f51e`](https://explore.qore.network/tx/0xe825c12816ab7cd999821aef0af700b554c0658a00ed1fef7020f6e7a291f51e) |
 | **Drill 3: lookalike** | A payee with @alice's first and last 4 hex characters, validly signed. Refused, `Lookalike`: [`0x3abb6ee6…b8a8`](https://explore.qore.network/tx/0x3abb6ee60ea5c490cc57d7f2fed8c1374d0343afd13514e6e240f5ffbd7ab8a8) |
